@@ -22,11 +22,12 @@
   };
 
   var MAPS = {
-    apiKey: "", // <-- paste your Google Maps JavaScript API key here (enable Maps JavaScript API + Geocoding API)
-    verifiedCoordinates: null, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
+    maptilerKey: "c6B5IEz4QsTBQc54BALB", // MapTiler key (restrict it to your domain in the MapTiler dashboard)
+    apiKey: "", // (unused when maptilerKey is set) paste your Google Maps JavaScript API key here (enable Maps JavaScript API + Geocoding API)
+    verifiedCoordinates: { lat: -4.05216, lng: 39.66529 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
     placeId: "",
     propertyQuery: "Jumeirah Palms Resort, Mount Kenya Road, Nyali, Mombasa, Kenya",
-    defaultZoom: 18,
+    defaultZoom: 16.5,
     landmarks: [
       { id: "nyali-beach", name: "Nyali Beach", query: "Nyali Beach, Mombasa, Kenya" },
       { id: "reef-hotel", name: "Reef Hotel", query: "Reef Hotel, Nyali, Mombasa, Kenya" },
@@ -358,6 +359,8 @@
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     minus: '<path d="M5 12h14"/>',
     reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
@@ -520,13 +523,13 @@
        <script type="module"> block in index.html).
      • Local mode: localStorage fallback when Firebase cannot load (e.g. offline).
      --------------------------------------------------------- */
-  var ROLE_RANK = { staff: 1, admin: 2, owner: 3 };
+  var ROLE_RANK = { staff: 1, chef: 1, admin: 2, owner: 3 };
   function fbReady() { return !!(window.JPFB && window.JPFB.ready); }
   function withTimeout(p, ms) {
     return new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error("timeout")); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); });
   }
   var Data = (function () {
-    var listeners = [], bc = null, cloudOn = false, cache = { b: [], e: [], u: [], a: [], r: [] }, unsubs = [];
+    var listeners = [], bc = null, cloudOn = false, cache = { b: [], e: [], u: [], a: [], r: [], o: [] }, unsubs = [];
     try { bc = new BroadcastChannel("jpr-sync"); bc.onmessage = function () { emit(); }; } catch (e) { bc = null; }
     function emit() { listeners.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); }
     window.addEventListener("storage", function (e) { if (e.key && e.key.indexOf(PREFIX) === 0) emit(); });
@@ -540,9 +543,11 @@
     function fail(msg) { return function (err) { toast(msg + (err && err.code ? " (" + err.code + ")" : "")); }; }
     return {
       live: function () { return cloudOn; },
-      startCloud: function (rank) {
+      startCloud: function (rank, role) {
         if (cloudOn || !fbReady()) return; cloudOn = true; var f = window.JPFB;
         var onErr = function (err) { toast("Live data error: " + ((err && (err.code || err.message)) || "unknown")); };
+        if (f.subscribeOrders) unsubs.push(f.subscribeOrders(function (l) { cache.o = l; emit(); }, function () { /* orders rules may not be published yet */ }));
+        if (role === "chef") return;
         unsubs.push(f.subscribeBookings(function (l) { cache.b = l; emit(); }, onErr));
         unsubs.push(f.subscribeEnquiries(function (l) { cache.e = l; emit(); }, onErr));
         if (rank >= 2) {
@@ -551,9 +556,18 @@
           unsubs.push(f.subscribeTeamRequests(function (l) { cache.r = l; emit(); }, onErr));
         }
       },
-      stopCloud: function () { unsubs.forEach(function (u) { try { u(); } catch (e) { /* ignore */ } }); unsubs = []; cloudOn = false; cache = { b: [], e: [], u: [], a: [], r: [] }; },
+      stopCloud: function () { unsubs.forEach(function (u) { try { u(); } catch (e) { /* ignore */ } }); unsubs = []; cloudOn = false; cache = { b: [], e: [], u: [], a: [], r: [], o: [] }; },
       listBookings: function () { return cloudOn ? cache.b : readLocal("bookings", []); },
       listEnquiries: function () { return cloudOn ? cache.e : readLocal("enquiries", []); },
+      listOrders: function () { return cloudOn ? cache.o : readLocal("orders", []); },
+      addOrder: function (o) {
+        if (fbReady() && window.JPFB.createOrder) return withTimeout(window.JPFB.createOrder(o), 10000).then(function () { return { ok: true }; }).catch(function () { return { ok: false }; });
+        localAdd("orders", o); return Promise.resolve({ ok: true });
+      },
+      updateOrder: function (id, patch) {
+        if (cloudOn) return window.JPFB.updateOrder(id, patch).catch(fail("Could not update the order"));
+        patchIn("orders", "id", id, patch); return Promise.resolve();
+      },
       listUsers: function () { return cache.u; },
       listActivity: function () { return cloudOn ? cache.a : readLocal("activity", []); },
       listTeamRequests: function () { return cloudOn ? cache.r : []; },
@@ -561,13 +575,17 @@
       addBooking: function (b) {
         writeLocal("last-booking-request", b);
         if (fbReady()) {
-          return withTimeout(window.JPFB.createBooking(b), 10000).then(function () { return { sent: true, mode: "cloud" }; })
+          return withTimeout(window.JPFB.createBooking(b), 10000).then(function () {
+            var refs = readLocal("my-refs", []); if (refs.indexOf(b.reference) < 0) { refs.push(b.reference); writeLocal("my-refs", refs.slice(-20)); }
+            if (window.JPFB.createStay) { var now = new Date().toISOString(); window.JPFB.createStay({ reference: b.reference, accommodationId: b.accommodationId, checkIn: b.checkIn, checkOut: b.checkOut, rooms: b.rooms || 1, status: "pending", uid: b.uid || "", createdAt: now, updatedAt: now }).catch(function () { /* stays rules may not be published yet */ }); }
+            return { sent: true, mode: "cloud" };
+          })
             .catch(function () { localAdd("bookings", b); return { sent: false, mode: "cloud" }; });
         }
         localAdd("bookings", b); return Promise.resolve({ sent: false, mode: "local" });
       },
       updateBooking: function (ref, patch) {
-        if (cloudOn) return window.JPFB.updateBooking(ref, patch).catch(fail("Could not save the change"));
+        if (cloudOn) { if (patch.status && window.JPFB.updateStay) window.JPFB.updateStay(ref, { status: patch.status, updatedAt: patch.updatedAt || new Date().toISOString() }).catch(function () { /* stays rules may not be published yet */ }); return window.JPFB.updateBooking(ref, patch).catch(fail("Could not save the change")); }
         patchIn("bookings", "reference", ref, patch); return Promise.resolve();
       },
       addEnquiry: function (e) {
@@ -693,7 +711,7 @@
 
   function accCard(a, compact, i) {
     return "<div" + rv(i) + '><article class="acc-card">' + carousel(a.images) +
-      '<div class="body"><h3><a href="#/accommodations/' + a.id + '">' + esc(a.name) + "</a></h3>" +
+      '<div class="body">' + availChip(a) + '<h3><a href="#/accommodations/' + a.id + '">' + esc(a.name) + "</a></h3>" +
       '<p class="desc">' + esc(a.description) + "</p>" +
       '<dl class="specs"><div><dt class="sr-only">Size</dt>' + icon("maximize") + "<dd>" + esc(a.sizeLabel) + "</dd></div>" +
       '<div><dt class="sr-only">Bedrooms</dt>' + icon("bed") + "<dd>" + esc(a.bedrooms) + "</dd></div>" +
@@ -1034,7 +1052,7 @@
       '<h4 class="eyebrow mt-8" style="font-family:var(--font-sans)">Nearby</h4><ul class="nearby">' + MAPS.landmarks.map(function (l) {
         return '<li data-lm="' + l.id + '"><a href="' + landmarkUrl(l.query) + '" target="_blank" rel="noopener noreferrer" data-lm-link>' + esc(l.name) + icon("external") + '</a><button type="button" data-act="lm" data-id="' + l.id + '" hidden>' + esc(l.name) + "<small>Show on map</small></button></li>";
       }).join("") + "</ul></aside></div>" +
-      '<div class="mt-6">' + notice(MAPS.verifiedCoordinates ? "Map data provided by Google Maps." : "Property coordinates are not hard-coded. The pin is resolved by Google from the supplied address and must be verified by management before launch. Map data provided by Google Maps.") + "</div></div></section>" + coastalGuideHtml() + stayPlanningHtml();
+      '<div class="mt-6">' + notice(MAPS.maptilerKey ? "Map data © MapTiler © OpenStreetMap contributors." : (MAPS.verifiedCoordinates ? "Map data provided by Google Maps." : "Property coordinates are not hard-coded. The pin is resolved by Google from the supplied address and must be verified by management before launch. Map data provided by Google Maps.")) + "</div></div></section>" + coastalGuideHtml() + stayPlanningHtml();
   }
 
   /* ---- contact ---- */
@@ -1181,9 +1199,9 @@
 
   var STATUS = { pending: "Pending", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
   var ENQ_STATUS = { "new": "New", replied: "Replied", closed: "Closed" };
-  var ROLE_LABEL = { staff: "Staff / worker", admin: "Admin", owner: "Owner" };
+  var ROLE_LABEL = { staff: "Staff / worker", chef: "Chef / kitchen", admin: "Admin", owner: "Owner" };
   var STAFF_TABS = [
-    ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["calendar", "Calendar", "calendar", 1], ["enquiries", "Guest enquiries", "mail", 1], ["chat", "Client chat", "message-square", 1],
+    ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["calendar", "Calendar", "calendar", 1], ["enquiries", "Guest enquiries", "mail", 1], ["chat", "Client chat", "message-square", 1], ["kitchen", "Kitchen orders", "utensils", 1],
     ["insights", "Executive analytics", "bar-chart", 3], ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2], ["rates", "Rates & prices", "sliders", 2], ["photos", "Photos & gallery", "images", 2], ["activity", "Activity log", "activity", 2]
   ];
   var PAY_METHODS = ["M-Pesa", "Cash", "Card", "Bank transfer", "Other"];
@@ -1286,7 +1304,7 @@
       (!signed ? authDivider() : '') + '<form data-form="team-register" class="auth-form mt-6" novalidate>' +
       field({ label: "Full name", req: true, path: "staff.apply.name", ac: "name" }) +
       (signed ? '<p class="auth-prefilled">Account email: <b>' + esc(S.auth.user.email || '') + '</b></p>' : field({ label: "Work email address", req: true, type: "email", path: "staff.apply.email", ac: "email" })) +
-      field({ label: "Requested role", tag: "select", path: "staff.apply.role", opts: [["staff", "Staff / worker"], ["admin", "Administrator"], ["owner", "Owner"]] }) +
+      field({ label: "Requested role", tag: "select", path: "staff.apply.role", opts: [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Administrator"], ["owner", "Owner"]] }) +
       (!signed ? field({ label: "Create password", req: true, type: "password", path: "staff.apply.password", ac: "new-password", hint: "At least 8 characters. Your account remains inactive until approval." }) : '') +
       (a.err ? '<p class="err-text" role="alert">' + esc(a.err) + '</p>' : '') + btn(a.busy ? "Submitting request…" : (signed ? "Submit access request" : "Create account & request access"), { type: "submit", block: true, size: "lg", disabled: a.busy }) +
       '</form><p class="auth-privacy">Submitting a request does not grant access. Admins may approve staff accounts; admin and owner roles require owner approval.</p></div></section>';
@@ -1311,7 +1329,7 @@
     var r = S.auth.request || {};
     return '<section class="s-login"><div class="s-login-card"><div class="s-login-logo">' + logo("dark") + '</div><p class="eyebrow">APPLICATION RECEIVED</p><h1>Awaiting approval.</h1><p class="small muted mt-3" style="line-height:1.75">Your team account has been created, but it cannot open the resort workspace until an administrator or owner reviews your request.</p><div class="auth-request-summary"><span>Account</span><b>' + esc(S.auth.user && S.auth.user.email || r.email || '') + '</b><span>Requested access</span><b>' + esc(ROLE_LABEL[r.requestedRole] || r.requestedRole || 'Team member') + '</b><span>Application status</span><b class="auth-status-pending">Pending review</b></div><p class="small muted mt-5">You can sign out and return later. Once approved, sign in again with the same account.</p><div class="mt-6">' + btn("Sign out", { v: "outline", act: "staff-logout" }) + ' <a class="btn btn-gold" href="#/">Guest website</a></div></div></section>';
   }
-  var RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signedIn() {\n      return request.auth != null;\n    }\n\n    function userPath(uid) {\n      return /databases/$(database)/documents/users/$(uid);\n    }\n\n    function hasProfile() {\n      return signedIn() && exists(userPath(request.auth.uid));\n    }\n\n    function profile() {\n      return get(userPath(request.auth.uid)).data;\n    }\n\n    function active() {\n      return hasProfile() && profile().active == true;\n    }\n\n    function role() {\n      return active() ? profile().role : '';\n    }\n\n    function isStaff() {\n      return active() && role() in ['staff', 'admin', 'owner'];\n    }\n\n    function isAdmin() {\n      return active() && role() in ['admin', 'owner'];\n    }\n\n    function isOwner() {\n      return active() && role() == 'owner';\n    }\n\n    function validTeamRole(value) {\n      return value in ['staff', 'admin', 'owner'];\n    }\n\n    match /guestProfiles/{uid} {\n      // Guest profile data is private to that guest, even from resort management.\n      allow read, create, update, delete: if signedIn() && request.auth.uid == uid;\n    }\n\n    match /teamRequests/{uid} {\n      // An applicant can request access only for their own authenticated account.\n      allow create: if signedIn()\n                    && request.auth.uid == uid\n                    && request.resource.data.uid == uid\n                    && request.resource.data.status == 'pending'\n                    && validTeamRole(request.resource.data.requestedRole)\n                    && request.resource.data.email is string\n                    && request.resource.data.email.size() > 3\n                    && request.resource.data.email.size() < 255\n                    && request.resource.data.name is string\n                    && request.resource.data.name.size() > 0\n                    && request.resource.data.name.size() < 120;\n\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n\n      // An applicant may resubmit only after a previous request was rejected.\n      allow update: if (\n                      signedIn()\n                      && request.auth.uid == uid\n                      && resource.data.status == 'rejected'\n                      && request.resource.data.status == 'pending'\n                      && validTeamRole(request.resource.data.requestedRole)\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['uid', 'name', 'email', 'requestedRole', 'provider', 'status', 'createdAt', 'updatedAt'])\n                    )\n                    || (\n                      isOwner()\n                      && request.resource.data.status in ['approved', 'rejected']\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'approvedRole', 'approvedAt', 'approvedBy', 'reviewedAt', 'reviewedBy', 'updatedAt'])\n                      && (request.resource.data.status != 'approved'\n                          || request.resource.data.approvedRole == resource.data.requestedRole)\n                    )\n                    || (\n                      isAdmin()\n                      && resource.data.requestedRole == 'staff'\n                      && request.resource.data.status in ['approved', 'rejected']\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'approvedRole', 'approvedAt', 'approvedBy', 'reviewedAt', 'reviewedBy', 'updatedAt'])\n                      && (request.resource.data.status != 'approved'\n                          || request.resource.data.approvedRole == 'staff')\n                    );\n\n      allow delete: if isOwner();\n    }\n\n    match /users/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n\n      // The owner may bootstrap or assign any role. Admin-created accounts are\n      // provisioned by the callable Cloud Function; request approvals are atomic.\n      allow create: if isOwner()\n                    || (\n                      isAdmin()\n                      && request.resource.data.role == 'staff'\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.status == 'approved'\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.approvedRole == 'staff'\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.approvedBy == request.auth.uid\n                    );\n\n      allow update: if isOwner()\n                    || (\n                      isAdmin()\n                      && resource.data.role == 'staff'\n                      && request.resource.data.role == 'staff'\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['active', 'name'])\n                    );\n\n      allow delete: if isOwner();\n    }\n\n    match /bookings/{id} {\n      // Public guests may submit a pending request; it is not a confirmed booking.\n      allow create: if request.resource.data.status == 'pending'\n                    && request.resource.data.reference == id\n                    && request.resource.data.guest.fullName is string\n                    && request.resource.data.guest.fullName.size() < 120;\n\n      allow read: if isStaff();\n\n      // Staff can process operational fields. Financial and pricing changes are\n      // restricted to administrators and the owner.\n      allow update: if isAdmin()\n                    || (\n                      isStaff()\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'notes', 'updatedAt'])\n                    );\n\n      allow delete: if isAdmin();\n    }\n\n    match /enquiries/{id} {\n      allow create: if request.resource.data.status == 'new'\n                    && request.resource.data.message is string\n                    && request.resource.data.message.size() < 2000;\n\n      allow read: if isStaff();\n\n      allow update: if isAdmin()\n                    || (\n                      isStaff()\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'updatedAt'])\n                    );\n\n      allow delete: if isAdmin();\n    }\n\n    match /activity/{id} {\n      allow create: if isStaff();\n      allow read: if isAdmin();\n    }\n\n    match /settings/{doc} {\n      allow read: if true;\n      allow write: if isAdmin();\n    }\n  }\n}";
+  var RULES_TEXT = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signedIn() {\n      return request.auth != null;\n    }\n\n    function userPath(uid) {\n      return /databases/$(database)/documents/users/$(uid);\n    }\n\n    function hasProfile() {\n      return signedIn() && exists(userPath(request.auth.uid));\n    }\n\n    function profile() {\n      return get(userPath(request.auth.uid)).data;\n    }\n\n    function active() {\n      return hasProfile() && profile().active == true;\n    }\n\n    function role() {\n      return active() ? profile().role : '';\n    }\n\n    function isStaff() {\n      return active() && role() in ['staff', 'admin', 'owner'];\n    }\n\n    function isKitchen() {\n      return active() && role() in ['chef', 'staff', 'admin', 'owner'];\n    }\n\n    function isAdmin() {\n      return active() && role() in ['admin', 'owner'];\n    }\n\n    function isOwner() {\n      return active() && role() == 'owner';\n    }\n\n    function validTeamRole(value) {\n      return value in ['staff', 'chef', 'admin', 'owner'];\n    }\n\n    match /guestProfiles/{uid} {\n      // Guest profile data is private to that guest, even from resort management.\n      allow read, create, update, delete: if signedIn() && request.auth.uid == uid;\n    }\n\n    match /teamRequests/{uid} {\n      // An applicant can request access only for their own authenticated account.\n      allow create: if signedIn()\n                    && request.auth.uid == uid\n                    && request.resource.data.uid == uid\n                    && request.resource.data.status == 'pending'\n                    && validTeamRole(request.resource.data.requestedRole)\n                    && request.resource.data.email is string\n                    && request.resource.data.email.size() > 3\n                    && request.resource.data.email.size() < 255\n                    && request.resource.data.name is string\n                    && request.resource.data.name.size() > 0\n                    && request.resource.data.name.size() < 120;\n\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n\n      // An applicant may resubmit only after a previous request was rejected.\n      allow update: if (\n                      signedIn()\n                      && request.auth.uid == uid\n                      && resource.data.status == 'rejected'\n                      && request.resource.data.status == 'pending'\n                      && validTeamRole(request.resource.data.requestedRole)\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['uid', 'name', 'email', 'requestedRole', 'provider', 'status', 'createdAt', 'updatedAt'])\n                    )\n                    || (\n                      isOwner()\n                      && request.resource.data.status in ['approved', 'rejected']\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'approvedRole', 'approvedAt', 'approvedBy', 'reviewedAt', 'reviewedBy', 'updatedAt'])\n                      && (request.resource.data.status != 'approved'\n                          || request.resource.data.approvedRole == resource.data.requestedRole)\n                    )\n                    || (\n                      isAdmin()\n                      && resource.data.requestedRole in ['staff', 'chef']\n                      && request.resource.data.status in ['approved', 'rejected']\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'approvedRole', 'approvedAt', 'approvedBy', 'reviewedAt', 'reviewedBy', 'updatedAt'])\n                      && (request.resource.data.status != 'approved'\n                          || request.resource.data.approvedRole == resource.data.requestedRole)\n                    );\n\n      allow delete: if isOwner();\n    }\n\n    match /users/{uid} {\n      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());\n\n      // The owner may bootstrap or assign any role. Admin-created accounts are\n      // provisioned by the callable Cloud Function; request approvals are atomic.\n      allow create: if isOwner()\n                    || (\n                      isAdmin()\n                      && request.resource.data.role in ['staff', 'chef']\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.status == 'approved'\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.approvedRole == request.resource.data.role\n                      && getAfter(/databases/$(database)/documents/teamRequests/$(uid)).data.approvedBy == request.auth.uid\n                    );\n\n      allow update: if isOwner()\n                    || (\n                      isAdmin()\n                      && resource.data.role in ['staff', 'chef']\n                      && request.resource.data.role == resource.data.role\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['active', 'name'])\n                    );\n\n      allow delete: if isOwner();\n    }\n\n    match /bookings/{id} {\n      // Public guests may submit a pending request; it is not a confirmed booking.\n      allow create: if request.resource.data.status == 'pending'\n                    && request.resource.data.reference == id\n                    && request.resource.data.guest.fullName is string\n                    && request.resource.data.guest.fullName.size() < 120;\n\n      allow read: if isStaff();\n\n      // Staff can process operational fields. Financial and pricing changes are\n      // restricted to administrators and the owner.\n      allow update: if isAdmin()\n                    || (\n                      isStaff()\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'notes', 'updatedAt'])\n                    );\n\n      allow delete: if isAdmin();\n    }\n\n    match /stays/{ref} {\n      // Public, no personal data: lets guests track a request and lets the site\n      // show which residences are occupied. Only staff can change the status.\n      allow read: if true;\n      allow create: if request.resource.data.status == 'pending'\n                    && request.resource.data.reference == ref\n                    && request.resource.data.keys().hasOnly(['reference', 'accommodationId', 'checkIn', 'checkOut', 'rooms', 'status', 'uid', 'createdAt', 'updatedAt']);\n      allow update: if isStaff()\n                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);\n      allow delete: if isAdmin();\n    }\n\n    match /orders/{id} {\n      allow create: if signedIn()\n                    && request.resource.data.uid == request.auth.uid\n                    && request.resource.data.id == id\n                    && request.resource.data.status == 'new'\n                    && request.resource.data.items is list\n                    && request.resource.data.items.size() > 0\n                    && request.resource.data.items.size() <= 40\n                    && request.resource.data.total is number;\n\n      allow read: if isKitchen() || (signedIn() && resource.data.uid == request.auth.uid);\n\n      allow update: if (\n                      isKitchen()\n                      && request.resource.data.status in ['new', 'preparing', 'ready', 'delivered', 'cancelled']\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'updatedAt', 'statusHistory', 'handledBy'])\n                    )\n                    || (\n                      signedIn()\n                      && resource.data.uid == request.auth.uid\n                      && resource.data.status == 'new'\n                      && request.resource.data.status == 'cancelled'\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'updatedAt', 'statusHistory'])\n                    );\n\n      allow delete: if isAdmin();\n    }\n\n    match /enquiries/{id} {\n      allow create: if request.resource.data.status == 'new'\n                    && request.resource.data.message is string\n                    && request.resource.data.message.size() < 2000;\n\n      allow read: if isStaff();\n\n      allow update: if isAdmin()\n                    || (\n                      isStaff()\n                      && request.resource.data.diff(resource.data).affectedKeys()\n                           .hasOnly(['status', 'updatedAt'])\n                    );\n\n      allow delete: if isAdmin();\n    }\n\n    match /activity/{id} {\n      allow create: if isStaff();\n      allow read: if isAdmin();\n    }\n\n    match /settings/{doc} {\n      allow read: if true;\n      allow write: if isAdmin();\n    }\n  }\n}\n";
   function noAccess() {
     var u = S.auth.user || {}, req = S.auth.request || null;
     if (req && req.status === "pending") return pendingTeamApproval();
@@ -1524,7 +1542,7 @@
   /* ---- team / rates / activity ---- */
   function teamHtml() {
     var users = Data.listUsers(), role = staffRole(), isOwner = role === "owner", canManage = role === "admin" || isOwner, nu = S.staff.nu, cloud = Data.live();
-    var roles = isOwner ? [["staff", "Staff / worker"], ["admin", "Administrator"], ["owner", "Owner"]] : [["staff", "Staff / worker"]];
+    var roles = isOwner ? [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Administrator"], ["owner", "Owner"]] : [["staff", "Staff / worker"], ["chef", "Chef / kitchen"]];
     if (!canManage) return '<div class="s-empty">' + icon("lock") + '<p><b>Team management is restricted.</b></p><p class="small muted">Only administrators and owners can add or manage accounts.</p></div>';
     if (!cloud) return '<div class="s-empty">' + icon("users") + '<p><b>Team management needs the live database.</b></p><p class="small muted">Connect to Firebase and deploy the account-management Cloud Function to create accounts securely.</p></div>';
     var activeCount = users.filter(function (u) { return u.active !== false; }).length;
@@ -1610,6 +1628,7 @@
 
   /* ---- role-specific portal shells ---- */
   function portalIntro(role, tab) {
+    if (tab === "kitchen") return '<section class="portal-intro"><div><p class="portal-intro-kicker">KITCHEN</p><h1>Kitchen orders</h1><p>Live guest food orders. Move each ticket from new to delivered.</p></div></section>';
     var copy = {
       staff: {
         dashboard: ["TODAY AT THE RESORT", "Your operations desk", "Reservations, arrivals and guest requests that need the team’s attention."],
@@ -1668,17 +1687,19 @@
 
     var st = S.staff, role = staffRole(), rank = staffRank(), bs = Data.listBookings(), es = Data.listEnquiries();
     if (!ROLE_RANK[role]) return noAccess();
+    if (role === "chef") return chefPortal();
     seen.sig = JSON.stringify([bs, es]); seen.b = bs.length; seen.e = es.length;
     var tabs = STAFF_TABS.filter(function (t) { return rank >= t[3]; });
     if (!tabs.some(function (t) { return t[0] === st.tab; })) st.tab = "dashboard";
     var pending = bs.filter(function (b) { return b.status === "pending"; }).length;
     var newEnq = es.filter(function (x) { return x.status === "new"; }).length;
-    var counts = { reservations: pending, enquiries: newEnq, approvals: Data.listTeamRequests().filter(function (r) { return r.status === "pending"; }).length };
+    var counts = { kitchen: Data.listOrders().filter(function (o) { return o.status === "new"; }).length, reservations: pending, enquiries: newEnq, approvals: Data.listTeamRequests().filter(function (r) { return r.status === "pending"; }).length };
     var body = "";
     if (st.tab === "dashboard") body = role === "owner" ? ownerBoardHtml() : (role === "admin" ? managementDashboardHtml() : operationsDashboardHtml());
     else if (st.tab === "reservations") body = listTools([["all", "All"], ["pending", "Pending"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"]]);
     else if (st.tab === "enquiries") body = listTools([["all", "All"], ["new", "New"], ["replied", "Replied"], ["closed", "Closed"]]);
     else if (st.tab === "chat") body = clientChatHtml();
+    else if (st.tab === "kitchen") body = kitchenBoardHtml();
     else if (st.tab === "calendar") body = calendarHtml();
     else if (st.tab === "insights" && role === "owner") body = insightsHtml();
     else if (st.tab === "team" && rank >= 2) body = teamHtml();
@@ -1749,7 +1770,7 @@
     var rows = [["Accommodation", a ? a.name : b.accommodationId], ["Stay", formatDate(b.checkIn) + " to " + formatDate(b.checkOut) + " (" + n + " night" + (n > 1 ? "s" : "") + ")"],
       ["Guests", b.adults + " adult" + (b.adults > 1 ? "s" : "") + ", " + b.children + " child" + (b.children === 1 ? "" : "ren") + " · " + b.rooms + " room" + (b.rooms > 1 ? "s" : "")],
       ["Guest", g.fullName], ["Email", g.email], ["Phone", g.phone], ["WhatsApp", g.whatsapp || "Same as phone"], ["Country", g.country], ["Add-ons", addons.length ? addons.join(", ") : "None"], ["Received", fmtStamp(b.createdAt)]];
-    var next = { pending: [["confirmed", "Confirm", "gold"], ["cancelled", "Cancel", "outline"]], confirmed: [["completed", "Mark completed", "gold"], ["cancelled", "Cancel", "outline"]], completed: [["pending", "Reopen", "outline"]], cancelled: [["pending", "Reopen", "outline"]] }[b.status] || [];
+    var next = { pending: [["confirmed", "Accept request", "gold"], ["cancelled", "Cancel", "outline"]], confirmed: [["completed", "Mark stay complete · release room", "gold"], ["cancelled", "Cancel", "outline"]], completed: [["pending", "Reopen", "outline"]], cancelled: [["pending", "Reopen", "outline"]] }[b.status] || [];
     var pay = m.pay || (m.pay = { amount: "", method: "M-Pesa", ref: "" });
     var contactPhone = g.whatsapp || g.phone;
     return modalShell("Request " + b.reference, "", '<div class="flex items-center gap-3 flex-wrap">' + badge(b.status, STATUS[b.status]) + (staffRank() >= 2 ? '<span class="xs muted">Estimate (not a confirmed price): <b>' + kes(b.estimatedTotal) + "</b></span>" : '<span class="xs muted">Guest reservation · operational review</span>') + "</div>" +
@@ -1876,7 +1897,7 @@
           var clash = Data.listBookings().filter(function (o) { return o.reference !== id && o.status === "confirmed" && o.accommodationId === cur.accommodationId && o.checkIn < cur.checkOut && cur.checkIn < o.checkOut; })[0];
           if (clash && !window.confirm("This overlaps confirmed booking " + clash.reference + " (" + formatDate(clash.checkIn) + " to " + formatDate(clash.checkOut) + ") for the same accommodation. Confirm anyway?")) return true;
         }
-        Data.updateBooking(id, { status: nv, updatedAt: new Date().toISOString() }); logAct("set status to " + nv, id); toast("Marked " + nv); return true;
+        Data.updateBooking(id, { status: nv, updatedAt: new Date().toISOString() }); logAct("set status to " + nv, id); toast(nv === "completed" ? "Stay complete. The room is available again." : nv === "confirmed" ? "Request accepted. The guest can see this now." : "Marked " + nv); return true;
       case "staff-save-note": Data.updateBooking(S.modal.ref, { notes: S.modal.notes, updatedAt: new Date().toISOString() }); logAct("added a note", S.modal.ref); toast("Note saved"); return true;
       case "staff-pay":
         if (staffRank() < 2) { toast("Payment records are available to administrators and the owner only."); return true; }
@@ -2180,7 +2201,7 @@
   function loadProfile(u) {
     window.JPFB.getProfile(u.uid).then(function (p) {
       if (p && p.active !== false && ROLE_RANK[p.role]) {
-        S.auth.profile = p; S.auth.request = null; S.auth.status = "in"; S.auth.err = null; Data.startCloud(ROLE_RANK[p.role]);
+        S.auth.profile = p; S.auth.request = null; S.auth.status = "in"; S.auth.err = null; Data.startCloud(ROLE_RANK[p.role], p.role); Guest.stop();
         if (!isStaffRoute() && p.role) { /* Team members may browse the guest site without receiving guest-profile access. */ }
       } else if (isStaffRoute()) {
         return window.JPFB.getTeamRequest(u.uid).then(function (req) {
@@ -2192,7 +2213,7 @@
         return window.JPFB.getGuestProfile(u.uid).then(function (gp) {
           if (!gp) return window.JPFB.saveGuestProfile(u.uid, { name: u.displayName || "", email: u.email || "", phone: "", whatsapp: "", country: "Kenya", provider: u.providerId || "password" }).then(function () { return window.JPFB.getGuestProfile(u.uid); });
           return gp;
-        }).then(function (gp) { applyGuestProfile(gp || {}); S.auth.status = "guest"; if (route.path === "/account" || route.path === "/booking") render(); });
+        }).then(function (gp) { applyGuestProfile(gp || {}); S.auth.status = "guest"; Guest.start(u.uid); if (route.path === "/account" || route.path === "/booking" || route.path === "/dining") render(); });
       }
       if (isStaffRoute() || route.path === "/account" || route.path === "/team-access") render();
     }).catch(function (err) {
@@ -2203,11 +2224,11 @@
   function initCloud() {
     var f = window.JPFB; if (!f || !f.ready || cloudInit) return; cloudInit = true;
     f.getRates().then(function (r) { if (r) { applyRates(r); if (!isStaffRoute()) render(); } }).catch(function () { /* optional */ });
-    Photos.loadCloud();
+    Photos.loadCloud(); loadOccupied(true);
     f.onAuth(function (u) {
       S.auth.user = u; S.auth.profile = null; S.auth.request = null;
-      if (!u) { Data.stopCloud(); S.auth.status = "out"; S.guest.profile = null; if (isStaffRoute() || route.path === "/account" || route.path === "/team-access") render(); return; }
-      S.auth.status = "loading"; if (isStaffRoute() || route.path === "/account" || route.path === "/team-access") render(); loadProfile(u);
+      if (!u) { Data.stopCloud(); Guest.stop(); S.auth.status = "out"; S.guest.profile = null; if (isStaffRoute() || route.path === "/account" || route.path === "/team-access" || route.path === "/dining" || route.path === "/track" || route.path === "/booking/summary") render(); return; }
+      S.auth.status = "loading"; if (isStaffRoute() || route.path === "/account" || route.path === "/team-access") render(); loadProfile(u); loadOccupied(true);
     });
     if (!isStaffRoute()) render();
   }
@@ -2237,10 +2258,11 @@
      8. SHELL: navigation, footer, modals
      --------------------------------------------------------- */
   var NAV_LINKS = [["/accommodations", "Accommodations"], ["/amenities", "Amenities & Dining"], ["/offers", "Offers & Long-Stay"], ["/location", "Location"], ["/contact", "Contact"]];
-  var MORE_LINKS = [["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
+  var MORE_LINKS = [["/dining", "Order food"], ["/track", "Track a request"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
   var RADIAL_LINKS = [
     ["/accommodations", "Accommodations", "bed"],
     ["/amenities", "Amenities & Dining", "utensils"],
+    ["/dining", "Order Food", "bag"],
     ["/offers", "Offers & Long-Stay", "percent"],
     ["/location", "Location", "map-pin"],
     ["/contact", "Contact", "phone"],
@@ -2282,7 +2304,7 @@
   function renderFooter() {
     if (isStaffRoute()) { footRoot.innerHTML = ""; return; }
     var cols = [
-      ["Stay", [["/accommodations", "Accommodations"], ["/offers", "Offers & Long-Stay"], ["/booking", "Reserve your stay"], ["/gallery", "Gallery"]]],
+      ["Stay", [["/accommodations", "Accommodations"], ["/offers", "Offers & Long-Stay"], ["/booking", "Reserve your stay"], ["/track", "Track a request"], ["/dining", "Order food"], ["/gallery", "Gallery"]]],
       ["Discover", [["/about", "About us"], ["/amenities", "Amenities & Dining"], ["/location", "Location"], ["/faq", "FAQ"]]],
       ["Information", [["/contact", "Contact"], ["/privacy", "Privacy policy"], ["/terms", "Terms & conditions"], ["/staff", "Staff portal"]]]
     ];
@@ -2368,7 +2390,7 @@
      --------------------------------------------------------- */
   var TITLES = {
     "/": SITE.defaultTitle, "/about": "About", "/accommodations": "Accommodations", "/amenities": "Amenities & Dining", "/offers": "Offers & Long-Stay", "/gallery": "Gallery",
-    "/location": "Location & Directions", "/contact": "Contact", "/faq": "Frequently Asked Questions", "/booking": "Reserve Your Stay", "/booking/summary": "Booking Request Summary", "/account": "Guest Account", "/team-access": "Request Team Access", "/staff": "Staff Portal", "/privacy": "Privacy Policy", "/terms": "Terms & Conditions"
+    "/location": "Location & Directions", "/contact": "Contact", "/faq": "Frequently Asked Questions", "/booking": "Reserve Your Stay", "/booking/summary": "Booking Request Summary", "/dining": "Dining & Orders", "/track": "Track Your Request", "/account": "Guest Account", "/team-access": "Request Team Access", "/staff": "Staff Portal", "/privacy": "Privacy Policy", "/terms": "Terms & Conditions"
   };
   function parseRoute() {
     var h = (location.hash || "").replace(/^#/, "");
@@ -2383,7 +2405,7 @@
     if (p === "/team-access") return teamAccessPage();
     if (parts[0] === "staff") return pStaff();
     if (parts[0] === "accommodations" && parts[1]) return pDetail(parts[1]);
-    var map = { "/about": pAbout, "/accommodations": pAccommodations, "/amenities": pAmenities, "/offers": pOffers, "/gallery": pGallery, "/location": pLocation, "/contact": pContact, "/faq": pFaq, "/booking": pBooking, "/booking/summary": pSummary, "/privacy": pPrivacy, "/terms": pTerms };
+    var map = { "/dining": pDining, "/track": pTrack, "/about": pAbout, "/accommodations": pAccommodations, "/amenities": pAmenities, "/offers": pOffers, "/gallery": pGallery, "/location": pLocation, "/contact": pContact, "/faq": pFaq, "/booking": pBooking, "/booking/summary": pSummary, "/privacy": pPrivacy, "/terms": pTerms };
     if (map[p]) return map[p]();
     return pageHeader({ title: "Page not found" }) + '<div class="container text-center section"><p class="muted">We could not find that page.</p><div class="mt-6">' + btn("Back home", { href: "#/" }) + "</div></div>";
   }
@@ -2406,6 +2428,7 @@
   }
   function onRoute() {
     route = parseRoute();
+    if (route.parts[0] === "chef") { location.replace("#/staff"); return; }
     S.menu = false; S.lb = null; S.modal = null; seen.sig = null; S.staff.err = null;
     document.body.classList.toggle("staff-mode", isStaffRoute());
     if (route.path === "/booking") { S.step = 0; S.stayError = null; S.guestErrors = {}; }
@@ -2424,7 +2447,12 @@
     if (!io) io = new IntersectionObserver(function (entries) { entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }); }, { rootMargin: "0px 0px -60px 0px" });
     els.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.top < window.innerHeight) e.classList.add("in"); else io.observe(e); });
   }
-  function afterRender() { observeReveals(); initMaps(); }
+  function afterRender() {
+    observeReveals(); initMaps();
+    if (route.path === "/booking/summary") { var lb = readLocal("last-booking-request", null); if (lb && lb.reference) ensureTrack(lb.reference); }
+    else if (route.path === "/track") { var qr = new URLSearchParams((location.hash.split("?")[1] || "")).get("ref"); if (qr) { S.track.input = qr; ensureTrack(qr); paint("track-card", trackInner()); } }
+    if (route.path === "/" || route.path === "/accommodations") loadOccupied(false);
+  }
 
   /* hero slideshow */
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2460,6 +2488,7 @@
       '</p><div class="row"><a class="pill-link gold" href="' + exploreUrl() + '" target="_blank" rel="noopener noreferrer">Explore on Google Maps ' + icon("external") + '</a><a class="pill-link ghost" href="' + directionsUrl() + '" target="_blank" rel="noopener noreferrer">Directions ' + icon("navigation") + "</a></div></div>";
   }
   function initMaps() {
+    if (MAPS.maptilerKey) { initMapsMT(); return; }
     $$("[data-map]", app).forEach(function (el) {
       if (!MAPS.apiKey) { el.innerHTML = mapFallback("no-key"); return; }
       el.innerHTML = '<div class="gmap" role="application" aria-label="Interactive satellite map of Jumeirah Palms & Resort"></div><div class="map-loading" role="status">Loading map…</div>';
@@ -2522,8 +2551,82 @@
       }).catch(function () { if (document.body.contains(el)) el.innerHTML = mapFallback("error"); });
     });
   }
+
+  /* ---- MapTiler (MapLibre GL) map ---- */
+  var mlLoader = null, MT_STYLES = { hybrid: "hybrid-v4", satellite: "satellite", roadmap: "streets-v2" };
+  function loadMapLibre() {
+    if (window.maplibregl) return Promise.resolve();
+    if (mlLoader) return mlLoader;
+    mlLoader = new Promise(function (res, rej) {
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"; document.head.appendChild(l);
+      var sc = document.createElement("script"); sc.src = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"; sc.async = true; sc.onload = res; sc.onerror = function () { mlLoader = null; rej(new Error("maplibre")); }; document.head.appendChild(sc);
+    });
+    return mlLoader;
+  }
+  function mtStyle(t) { return "https://api.maptiler.com/maps/" + (MT_STYLES[t] || MT_STYLES.hybrid) + "/style.json?key=" + encodeURIComponent(MAPS.maptilerKey); }
+  function mtGeocode(q, c) {
+    if (geoCache[q]) return Promise.resolve(geoCache[q]);
+    return fetch("https://api.maptiler.com/geocoding/" + encodeURIComponent(q) + ".json?limit=1&proximity=" + c.lng + "," + c.lat + "&key=" + encodeURIComponent(MAPS.maptilerKey))
+      .then(function (r) { return r.json(); }).then(function (j) { var f = j && j.features && j.features[0]; if (!f || !f.center) return null; geoCache[q] = { lng: f.center[0], lat: f.center[1] }; return geoCache[q]; }).catch(function () { return null; });
+  }
+  function initMapsMT() {
+    $$("[data-map]", app).forEach(function (el) {
+      el.innerHTML = '<div class="gmap" role="application" aria-label="Interactive satellite map of Jumeirah Palms & Resort"></div><div class="map-loading" role="status">Loading map…</div>';
+      var variant = el.getAttribute("data-map"), cancelled = false, center = MAPS.verifiedCoordinates;
+      var observer = new MutationObserver(function () { if (!document.body.contains(el)) { cancelled = true; observer.disconnect(); if (el._ctl) { try { el._ctl.map.remove(); } catch (x) { /* ignore */ } } } });
+      observer.observe(app, { childList: true });
+      loadMapLibre().then(function () {
+        if (cancelled) return;
+        var map = new maplibregl.Map({ container: $(".gmap", el), style: mtStyle("hybrid"), center: [center.lng, center.lat], zoom: variant === "full" ? MAPS.defaultZoom : MAPS.defaultZoom - 1, attributionControl: { compact: true }, cooperativeGestures: true });
+        var pin = document.createElement("div"); pin.style.cssText = "width:40px;height:50px;background:url(" + GOLD_PIN + ") center/contain no-repeat;cursor:pointer";
+        var box = document.createElement("div"); box.style.cssText = "font-family:system-ui,sans-serif;max-width:230px;color:#161616;padding:2px";
+        box.innerHTML = '<strong style="display:block;letter-spacing:.08em;font-size:12px;margin-bottom:4px">JUMEIRAH PALMS &amp; RESORT</strong><div style="font-size:12px;margin-bottom:8px">Nyali, Mombasa, Kenya.</div>';
+        var bb = document.createElement("button"); bb.type = "button"; bb.textContent = "BOOK YOUR STAY"; bb.style.cssText = "background:#C5B37E;color:#161616;border:0;border-radius:999px;padding:9px 16px;font-weight:700;font-size:11px;letter-spacing:.14em;cursor:pointer";
+        bb.addEventListener("click", function () { go("book"); }); box.appendChild(bb);
+        var marker = new maplibregl.Marker({ element: pin, anchor: "bottom" }).setLngLat([center.lng, center.lat]).setPopup(new maplibregl.Popup({ offset: 42 }).setDOMContent(box)).addTo(map);
+        var lms = {};
+        var ctl = { mt: true, map: map, home: center, type: "hybrid", focus: function (id) { var l = lms[id]; if (!l) return; map.flyTo({ center: l.marker.getLngLat(), zoom: 15 }); if (!l.marker.getPopup().isOpen()) l.marker.togglePopup(); } };
+        el._ctl = ctl;
+        if (variant === "full") {
+          Promise.all(MAPS.landmarks.map(function (l) {
+            return mtGeocode(l.query, center).then(function (pos) {
+              if (!pos || cancelled) return;
+              var dot = document.createElement("div"); dot.style.cssText = "width:22px;height:22px;background:url(" + TEAL_DOT + ") center/contain no-repeat;cursor:pointer";
+              var mk = new maplibregl.Marker({ element: dot }).setLngLat([pos.lng, pos.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML('<strong style="font:600 12px system-ui;color:#161616">' + esc(l.name) + "</strong>")).addTo(map);
+              lms[l.id] = { marker: mk };
+              var row = $('[data-lm="' + l.id + '"]'); if (row) { $("[data-lm-link]", row).hidden = true; $("button", row).hidden = false; }
+            });
+          }));
+        }
+        map.on("error", function (ev) { if (ev && ev.error && /40[13]/.test(String(ev.error.status || ev.error.message))) { if (document.body.contains(el)) el.innerHTML = mapFallback("error"); } });
+        map.once("load", function () {
+          if (cancelled) return;
+          var load = $(".map-loading", el); if (load) load.remove();
+          el.insertAdjacentHTML("beforeend",
+            '<div class="map-ui map-types" role="group" aria-label="Map type">' + [["hybrid", "Hybrid"], ["satellite", "Satellite"], ["roadmap", "Map"]].map(function (t) { return '<button type="button" data-mact="type" data-v="' + t[0] + '" aria-pressed="' + (t[0] === "hybrid") + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+            '<div class="map-ui map-ctrl"><button type="button" data-mact="zin" aria-label="Zoom in">' + icon("plus") + '</button><button type="button" data-mact="zout" aria-label="Zoom out">' + icon("minus") + '</button><button type="button" data-mact="reset" aria-label="Reset view">' + icon("reset") + '</button><button type="button" data-mact="expand" aria-pressed="false" aria-label="Expand map">' + icon("expand") + '</button></div>' +
+            '<div class="map-ui map-links"><a class="pill-link dark" href="' + directionsUrl() + '" target="_blank" rel="noopener noreferrer">' + icon("navigation") + ' Directions</a><a class="pill-link gold" href="' + exploreUrl() + '" target="_blank" rel="noopener noreferrer">Open in Maps ' + icon("external") + '</a></div>' +
+            '<a class="mt-logo" href="https://www.maptiler.com" target="_blank" rel="noopener noreferrer" aria-label="MapTiler"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" height="22"></a>');
+        });
+      }).catch(function () { if (document.body.contains(el)) el.innerHTML = mapFallback("error"); });
+    });
+  }
+  function mapActionMT(c, el, btnEl) {
+    var m = c.map, a = btnEl.getAttribute("data-mact");
+    function setType(t) {
+      c.type = t; m.setStyle(mtStyle(t));
+      $$('[data-mact="type"]', el).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === t)); });
+    }
+    if (a === "type") setType(btnEl.getAttribute("data-v"));
+    else if (a === "zin") m.zoomIn();
+    else if (a === "zout") m.zoomOut();
+    else if (a === "reset") { m.flyTo({ center: [c.home.lng, c.home.lat], zoom: MAPS.defaultZoom }); setType("hybrid"); }
+    else if (a === "expand") { var on = el.classList.toggle("expanded"); btnEl.setAttribute("aria-pressed", String(on)); btnEl.innerHTML = icon(on ? "shrink" : "expand"); setTimeout(function () { m.resize(); }, 60); }
+    else if (a === "full") { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () { el.classList.toggle("expanded"); }); else el.classList.toggle("expanded"); }
+  }
   function mapAction(btnEl) {
     var el = btnEl.closest("[data-map]"), c = el && el._ctl; if (!c) return;
+    if (c.mt) { mapActionMT(c, el, btnEl); return; }
     var m = c.map, a = btnEl.getAttribute("data-mact");
     function setType(t) {
       c.type = t; m.setMapTypeId(t); m.setTilt(t === "roadmap" ? 0 : 45);
@@ -2574,6 +2677,7 @@
     var mact = e.target.closest("[data-mact]"); if (mact) { mapAction(mact); return; }
     var t = e.target.closest("[data-act]"); if (!t) return;
     var act = t.getAttribute("data-act"), id = t.getAttribute("data-id");
+    if (orderAction(act, t, id)) return;
     switch (act) {
       case "guest-rate": {
         var chosenRating = Number(t.getAttribute("data-v"));
@@ -2678,6 +2782,7 @@
   document.addEventListener("submit", function (e) {
     var f = e.target.getAttribute && e.target.getAttribute("data-form"); if (!f) return;
     e.preventDefault();
+    if (f === "track") { var inp = $("#trk-ref"); S.track.input = inp ? inp.value : ""; S.track.ref = ""; ensureTrack(S.track.input); paint("track-card", trackInner()); return; }
     if (f === "guest-login") {
       var g = S.guest; g.err = null;
       if (!fbReady()) { g.err = "Secure sign-in is unavailable. Reload when Firebase is connected."; render(); return; }
@@ -2773,11 +2878,352 @@
     var lines = groupNights(b.nightly).map(function (g) { return { label: g.nights + " night" + (g.nights > 1 ? "s" : "") + " · " + SEASON_LABELS[g.season] + " @ " + kes(g.rate) + (d.rooms > 1 ? " x " + d.rooms + " rooms" : ""), amount: g.nights * g.rate * d.rooms }; })
       .concat(b.addOnLines.map(function (l) { return { label: l.label, amount: l.amount }; }));
     if (b.discount > 0) lines.push({ label: b.discountLabel, amount: -b.discount });
-    var booking = { reference: ref, accommodationId: a.id, checkIn: d.checkIn, checkOut: d.checkOut, adults: d.adults, children: d.children, rooms: d.rooms, guest: JSON.parse(JSON.stringify(d.guest)), addOns: JSON.parse(JSON.stringify(d.addOns)), estimatedTotal: b.total, pricing: { lines: lines, total: b.total }, status: "pending", createdAt: new Date().toISOString(), isDemo: !cloud, notes: "", payments: [] };
+    var booking = { reference: ref, uid: (S.auth.user && S.auth.status === "guest") ? S.auth.user.uid : "", accommodationId: a.id, checkIn: d.checkIn, checkOut: d.checkOut, adults: d.adults, children: d.children, rooms: d.rooms, guest: JSON.parse(JSON.stringify(d.guest)), addOns: JSON.parse(JSON.stringify(d.addOns)), estimatedTotal: b.total, pricing: { lines: lines, total: b.total }, status: "pending", createdAt: new Date().toISOString(), isDemo: !cloud, notes: "", payments: [] };
     Data.addBooking(booking).then(function (res) {
       writeLocal("last-booking-request", Object.assign({}, booking, { sent: res.sent, mode: res.mode }));
       S.busy = false; location.hash = "#/booking/summary";
     });
+  }
+
+  /* =========================================================
+     STAY TRACKING · AVAILABILITY · DINING · KITCHEN
+     Sample menu and prices below are placeholders. Edit MENU
+     to match the real kitchen before going live.
+     ========================================================= */
+  var ORDER_STATUS = { "new": "Order received", preparing: "Being prepared", ready: "Ready", delivered: "Delivered", cancelled: "Cancelled" };
+  var ORDER_STEPS = ["new", "preparing", "ready", "delivered"];
+  var MENU_CATS = [
+    ["breakfast", "Breakfast", "Slow mornings, coastal flavours."],
+    ["light", "Light bites", "Starters, salads and snacks."],
+    ["mains", "Mains", "Swahili classics and resort favourites."],
+    ["grill", "Grill & seafood", "From the charcoal grill and the Indian Ocean."],
+    ["sweet", "Desserts", "A sweet finish."],
+    ["drinks", "Drinks", "Fresh juices, coffee and tea."]
+  ];
+  var MENU = [
+    ["b1", "breakfast", "Swahili Breakfast Platter", "Mandazi, coconut beans (maharagwe), grilled plantain, fresh fruit and spiced chai.", 1450, ["Chef's pick"]],
+    ["b2", "breakfast", "Continental Breakfast", "Pastries, preserves, sliced cheese, seasonal fruit, juice and coffee.", 1300, ["Vegetarian"]],
+    ["b3", "breakfast", "Coastal Full English", "Eggs your way, sausage, bacon, grilled tomato, hash browns and toast.", 1650, []],
+    ["b4", "breakfast", "Tropical Fruit & Yoghurt Bowl", "Mango, papaya and passion fruit over yoghurt with toasted granola.", 950, ["Vegetarian"]],
+    ["b5", "breakfast", "Masala Omelette", "Three-egg omelette with green chilli, tomato and coriander, served with chapati.", 1100, ["Vegetarian", "Spicy"]],
+    ["l1", "light", "Mombasa Beef Samosas", "Crisp pastry parcels of spiced beef with tamarind chutney.", 850, ["Spicy"]],
+    ["l2", "light", "Vegetable Samosas", "Crisp pastry parcels of spiced vegetables with mint chutney.", 750, ["Vegetarian"]],
+    ["l3", "light", "Kachumbari & Avocado Salad", "Tomato, red onion, coriander, lime and ripe avocado.", 850, ["Vegan"]],
+    ["l4", "light", "Crispy Calamari", "Lightly dusted calamari with lemon aioli and chilli sauce.", 1350, []],
+    ["l5", "light", "Club Sandwich", "Grilled chicken, egg, bacon, tomato and lettuce on toasted bread, with fries.", 1400, []],
+    ["m1", "mains", "Samaki wa Nazi", "Fresh fish simmered in a coconut and tamarind curry, with steamed rice.", 2100, ["Chef's pick"]],
+    ["m2", "mains", "Biryani ya Mombasa", "Fragrant spiced rice with slow-cooked chicken, fried onions and raita.", 1900, ["Spicy"]],
+    ["m3", "mains", "Chicken Tikka Masala", "Charred chicken in a creamy tomato masala, with naan or rice.", 1900, ["Spicy"]],
+    ["m4", "mains", "Coconut Vegetable Curry", "Seasonal vegetables in coconut sauce, with steamed rice and chapati.", 1600, ["Vegan"]],
+    ["m5", "mains", "Margherita Pizza", "Tomato, mozzarella and fresh basil on a thin base.", 1500, ["Vegetarian"]],
+    ["g1", "grill", "Grilled Kingfish", "Lemon-butter glaze with buttered vegetables and herb potatoes.", 2450, []],
+    ["g2", "grill", "Garlic Prawns", "Pan-seared prawns in garlic, chilli and parsley butter, with rice.", 2900, ["Spicy"]],
+    ["g3", "grill", "Nyama Choma Platter", "Charcoal-grilled beef with ugali and kachumbari.", 2600, ["Chef's pick"]],
+    ["g4", "grill", "Beach Burger", "Beef patty, cheddar, tomato, pickles and house sauce, with fries.", 1650, []],
+    ["s1", "sweet", "Coconut Panna Cotta", "Silky coconut cream with passion fruit coulis.", 800, ["Vegetarian"]],
+    ["s2", "sweet", "Mango Sorbet", "Three scoops of ripe Kenyan mango.", 650, ["Vegan"]],
+    ["s3", "sweet", "Warm Chocolate Fondant", "Molten centre, vanilla ice cream and berry compote.", 950, ["Vegetarian"]],
+    ["d1", "drinks", "Fresh Passion Juice", "Pressed to order.", 450, ["Vegan"]],
+    ["d2", "drinks", "Fresh Mango Juice", "Pressed to order.", 450, ["Vegan"]],
+    ["d3", "drinks", "Fresh Watermelon Juice", "Pressed to order.", 450, ["Vegan"]],
+    ["d4", "drinks", "Fresh Coconut (Dafu)", "Straight from the shell.", 400, ["Vegan"]],
+    ["d5", "drinks", "Kenyan Coffee", "Freshly brewed.", 400, []],
+    ["d6", "drinks", "Spiced Chai", "Black tea simmered with ginger, cardamom and milk.", 350, ["Vegetarian"]],
+    ["d7", "drinks", "Dawa Cooler (alcohol-free)", "Lime, honey, ginger and crushed ice.", 600, ["Vegetarian"]],
+    ["d8", "drinks", "Still or Sparkling Water", "500 ml bottle.", 250, []]
+  ].map(function (m) { return { id: m[0], cat: m[1], name: m[2], desc: m[3], price: m[4], tags: m[5] }; });
+  var MENU_BY_ID = {}; MENU.forEach(function (m) { MENU_BY_ID[m.id] = m; });
+
+  S.cart = (function () { var c = readLocal("cart", {}), o = {}; if (c && typeof c === "object") Object.keys(c).forEach(function (k) { if (MENU_BY_ID[k] && c[k] > 0) o[k] = Math.min(20, Math.floor(c[k])); }); return o; })();
+  S.dine = { loc: "", when: "asap", time: "", note: "", pay: "delivery", busy: false, err: null, placed: "", sheet: false };
+  S.myStays = []; S.myOrders = []; S.occupied = []; S.occLoaded = 0;
+  S.track = { ref: "", input: "", stay: null, state: "idle", unsub: null };
+
+  function paint(id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; }
+  function typingNow() { var ae = document.activeElement; return !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); }
+  function sortDesc(list, key) { return (list || []).slice().sort(function (a, b) { return String(b[key] || "").localeCompare(String(a[key] || "")); }); }
+  function shortId(id) { return String(id || "").replace(/^ORD-/, ""); }
+  function mins(iso) { var t = new Date(iso).getTime(); return isNaN(t) ? 0 : Math.max(0, Math.floor((Date.now() - t) / 60000)); }
+  function ageText(iso) { var m = mins(iso); return m < 1 ? "just now" : m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+  function ageClass(iso) { var m = mins(iso); return m >= 20 ? "late" : m >= 10 ? "warn" : "ok"; }
+
+  /* ---- availability (public site reads the no-PII `stays` collection) ---- */
+  function occupiedList() {
+    if (Data.live()) return Data.listBookings().filter(function (b) { return b.status === "confirmed"; });
+    if (fbReady()) return S.occupied;
+    return Data.listBookings().filter(function (b) { return b.status === "confirmed"; });
+  }
+  function availInfo(a) {
+    var today = todayISO(), hits = occupiedList().filter(function (o) { return o.accommodationId === a.id && o.checkIn <= today && today < o.checkOut; });
+    var used = hits.reduce(function (s, o) { return s + (Number(o.rooms) || 1); }, 0);
+    if (used >= (a.units || 1)) return { free: false, until: hits.map(function (o) { return o.checkOut; }).sort().pop() };
+    return { free: true };
+  }
+  function availChip(a) {
+    var v = availInfo(a);
+    return '<p class="avail ' + (v.free ? "is-free" : "is-busy") + '" data-avail="' + esc(a.id) + '"><i></i>' + (v.free ? "Available now" : "Occupied until " + esc(formatDate(v.until))) + "</p>";
+  }
+  function paintAvail() { $$("[data-avail]").forEach(function (el) { var a = findAcc(el.getAttribute("data-avail")); if (a) el.outerHTML = availChip(a); }); }
+  function loadOccupied(force) {
+    if (!fbReady() || !window.JPFB.getOccupiedStays) return;
+    if (!force && Date.now() - S.occLoaded < 60000) return;
+    S.occLoaded = Date.now();
+    window.JPFB.getOccupiedStays().then(function (l) { S.occupied = l || []; paintAvail(); }).catch(function () { /* optional */ });
+  }
+
+  /* ---- live subscriptions for the signed-in guest ---- */
+  var Guest = {
+    uid: "", unsubs: [], stayMap: null, orderMap: null,
+    start: function (uid) {
+      var f = window.JPFB; if (!f || !f.subscribeMyStays || this.uid === uid) return;
+      this.stop(); this.uid = uid;
+      this.unsubs.push(f.subscribeMyStays(uid, function (l) {
+        var prev = Guest.stayMap, next = {};
+        S.myStays = sortDesc(l, "createdAt");
+        S.myStays.forEach(function (s) { next[s.reference] = s.status; if (prev && prev[s.reference] && prev[s.reference] !== s.status) toast(stayToast(s)); });
+        Guest.stayMap = next; paintGuestViews();
+      }, function () { /* rules may not be published yet */ }));
+      this.unsubs.push(f.subscribeMyOrders(uid, function (l) {
+        var prev = Guest.orderMap, next = {};
+        S.myOrders = sortDesc(l, "createdAt");
+        S.myOrders.forEach(function (o) { next[o.id] = o.status; if (prev && prev[o.id] && prev[o.id] !== o.status) toast("Order " + shortId(o.id) + ": " + ORDER_STATUS[o.status].toLowerCase() + "."); });
+        Guest.orderMap = next; paintGuestViews();
+      }, function () { /* rules may not be published yet */ }));
+    },
+    stop: function () { this.unsubs.forEach(function (u) { try { u(); } catch (e) { /* ignore */ } }); this.unsubs = []; this.uid = ""; this.stayMap = null; this.orderMap = null; S.myStays = []; S.myOrders = []; }
+  };
+  function stayToast(s) {
+    return s.status === "confirmed" ? "Good news: your request " + s.reference + " has been accepted." : s.status === "completed" ? "Your stay " + s.reference + " is complete. Thank you for staying with us." : s.status === "cancelled" ? "Your request " + s.reference + " was cancelled. Please contact us if this is unexpected." : "Your request " + s.reference + " was updated.";
+  }
+  function paintGuestViews() {
+    if (route.path === "/account") paint("my-stays", myStaysInner());
+    if (route.path === "/dining") { paint("my-orders", myOrdersInner()); paint("dine-cart", cartInner()); paint("cart-fab", fabInner()); }
+    if (route.path === "/track" || route.path === "/booking/summary") paint("track-card", trackInner());
+  }
+
+  /* ---- tracking a single request by reference ---- */
+  function ensureTrack(ref) {
+    var t = S.track; ref = String(ref || "").trim().toUpperCase();
+    if (!ref || (t.ref === ref && !(t.state === "missing" && fbReady() && !t.unsub))) return;
+    if (t.unsub) { try { t.unsub(); } catch (e) { /* ignore */ } t.unsub = null; }
+    t.ref = ref; t.stay = null; t.state = "loading";
+    if (fbReady() && window.JPFB.subscribeStay) {
+      t.unsub = window.JPFB.subscribeStay(ref, function (s) {
+        if (S.track.ref !== ref) return;
+        var before = S.track.stay && S.track.stay.status;
+        S.track.stay = s; S.track.state = s ? "ok" : "missing";
+        if (s && before && before !== s.status) toast(stayToast(s));
+        paint("track-card", trackInner());
+      }, function () { if (S.track.ref === ref) { S.track.state = "missing"; paint("track-card", trackInner()); } });
+    } else {
+      var b = Data.listBookings().filter(function (x) { return x.reference === ref; })[0];
+      t.stay = b || null; t.state = b ? "ok" : "missing";
+    }
+  }
+  function trackSteps(st) {
+    var steps = [["pending", "Request received"], ["confirmed", "Accepted"], ["completed", "Stay complete"]], idx = { pending: 0, confirmed: 1, completed: 2 }[st];
+    return '<ol class="trk-steps">' + steps.map(function (s, i) { return '<li class="' + (i < idx ? "done" : i === idx ? "now" : "") + '"><span>' + (i < idx || (i === idx && idx === 2) ? icon("check") : i + 1) + "</span><b>" + s[1] + "</b></li>"; }).join("") + "</ol>";
+  }
+  function trackInner() {
+    var t = S.track, s = t.stay;
+    if (t.state === "loading") return '<p class="trk-msg" role="status">Checking the latest status…</p>';
+    if (t.state === "missing" || !s) return t.ref ? '<p class="trk-msg">We could not find a request with reference <b>' + esc(t.ref) + '</b>. Check the reference in your confirmation, or contact the reservations team.</p>' : "";
+    var a = findAcc(s.accommodationId), copy = {
+      pending: ["Request received", "Thank you. The reservations team is reviewing your request and will confirm shortly. This page updates by itself."],
+      confirmed: ["Your request is accepted", "Your residence is reserved. Our team will share arrival and payment details with you directly."],
+      completed: ["Stay complete", "Thank you for staying with Jumeirah Palms & Resort. We hope to welcome you again."],
+      cancelled: ["Request cancelled", "This request was cancelled. If this is unexpected, please contact the reservations team."]
+    }[s.status] || ["Status updated", ""];
+    return '<div class="trk-head"><div><p class="eyebrow">Request ' + esc(s.reference) + '</p><h3>' + copy[0] + '</h3></div><span class="s-badge s-' + esc(s.status) + '">' + esc(STATUS[s.status] || s.status) + "</span></div>" +
+      (s.status === "cancelled" ? "" : trackSteps(s.status)) +
+      '<p class="trk-copy">' + copy[1] + "</p>" +
+      '<p class="trk-meta">' + (a ? esc(a.name) + " · " : "") + esc(formatDate(s.checkIn)) + " → " + esc(formatDate(s.checkOut)) + "</p>" +
+      (s.status === "confirmed" ? '<div class="trk-actions">' + btn("Order food to your residence", { href: "#/dining" }) + "</div>" : "");
+  }
+  function pTrack() {
+    var t = S.track;
+    return pageHeader({ eyebrow: "Your stay", title: "Track your request.", desc: "Enter the reference from your confirmation to see whether your request has been accepted." }) +
+      '<section class="section"><div class="container narrow-4"><form data-form="track" class="trk-form" novalidate><div class="field"><label for="trk-ref">Request reference</label><input id="trk-ref" name="ref" autocomplete="off" placeholder="e.g. JPR-AB12CDE" value="' + esc(t.input || t.ref) + '"></div>' + btn("Check status", { type: "submit" }) + '</form><section id="track-card" class="trk" aria-live="polite">' + trackInner() + "</section></div></section>";
+  }
+  var pSummaryBase = pSummary;
+  pSummary = function () {
+    var html = pSummaryBase();
+    return html.replace('<div class="container narrow-4">', '<div class="container narrow-4"><section id="track-card" class="trk" aria-live="polite">' + trackInner() + "</section>");
+  };
+
+  /* ---- guest account: stays and orders ---- */
+  function stayCardHtml(s) {
+    var a = findAcc(s.accommodationId);
+    return '<article class="stay-card"><div class="stay-top"><div><b>' + esc(a ? a.name : s.accommodationId) + "</b><small>" + esc(formatDate(s.checkIn)) + " → " + esc(formatDate(s.checkOut)) + " · " + esc(s.reference) + '</small></div><span class="s-badge s-' + esc(s.status) + '">' + esc(STATUS[s.status] || s.status) + "</span></div>" +
+      (s.status === "cancelled" ? "" : trackSteps(s.status)) +
+      (s.status === "confirmed" ? '<div class="stay-act">' + btn("Order food", { size: "sm", href: "#/dining" }) + "</div>" : "") + "</article>";
+  }
+  function myStaysInner() {
+    var stays = S.myStays, orders = S.myOrders.slice(0, 3);
+    return '<h2 class="serif">Your stays</h2>' + (stays.length ? stays.map(stayCardHtml).join("") : '<p class="small muted mt-3">Reservation requests you send while signed in appear here, with live status. ' + '<a href="#/booking">Start a request</a> or <a href="#/track">track one by reference</a>.</p>') +
+      '<h2 class="serif mt-8">Recent food orders</h2>' + (orders.length ? orders.map(orderCardHtml).join("") + '<p class="mt-3"><a href="#/dining">Order more from the menu →</a></p>' : '<p class="small muted mt-3">No orders yet. <a href="#/dining">Browse the dining menu</a>.</p>');
+  }
+  var guestAccountPageBase = guestAccountPage;
+  guestAccountPage = function () {
+    var h = guestAccountPageBase();
+    if (S.auth.user && S.auth.status === "guest" && !(S.auth.profile && ROLE_RANK[S.auth.profile.role])) h += '<section class="my-stays-wrap"><div id="my-stays" class="my-stays">' + myStaysInner() + "</div></section>";
+    return h;
+  };
+
+  /* ---- dining ---- */
+  function cartLines() { return Object.keys(S.cart).map(function (k) { return { item: MENU_BY_ID[k], qty: S.cart[k] }; }).filter(function (l) { return l.item && l.qty > 0; }); }
+  function cartCount() { return cartLines().reduce(function (n, l) { return n + l.qty; }, 0); }
+  function cartTotal() { return cartLines().reduce(function (n, l) { return n + l.qty * l.item.price; }, 0); }
+  function saveCart() { writeLocal("cart", S.cart); }
+  function eligibleStays() { var t = todayISO(); return S.myStays.filter(function (s) { return s.status === "confirmed" && s.checkOut >= t; }); }
+  function diningLocations() {
+    var out = eligibleStays().map(function (s) { var a = findAcc(s.accommodationId); return { v: "room:" + s.reference, type: "room", label: "Your residence · " + (a ? a.name : "Jumeirah Palms"), stayRef: s.reference, acc: a ? a.name : "" }; });
+    return out.concat([{ v: "pool", type: "pool", label: "Pool deck" }, { v: "beach", type: "beach", label: "Beachfront" }, { v: "restaurant", type: "restaurant", label: "Restaurant table" }]);
+  }
+  function currentLoc() { var l = diningLocations(); return l.filter(function (x) { return x.v === S.dine.loc; })[0] || l[0]; }
+  function menuCtl(m) {
+    var q = S.cart[m.id] || 0;
+    return q ? '<div class="jd-step" role="group" aria-label="Quantity of ' + esc(m.name) + '"><button type="button" data-act="cart-dec" data-id="' + m.id + '" aria-label="Remove one ' + esc(m.name) + '">' + icon("minus") + "</button><b>" + q + '</b><button type="button" data-act="cart-add" data-id="' + m.id + '" aria-label="Add one more ' + esc(m.name) + '">' + icon("plus") + "</button></div>"
+      : '<button type="button" class="jd-add" data-act="cart-add" data-id="' + m.id + '">' + icon("plus") + " Add</button>";
+  }
+  function menuItemHtml(m) {
+    return '<article class="jd-item" data-mi="' + m.id + '"><div class="jd-item-body"><h3>' + esc(m.name) + "</h3><p>" + esc(m.desc) + '</p><div class="jd-tags">' + m.tags.map(function (t) { return '<span class="jd-tag' + (t === "Chef's pick" ? " pick" : "") + '">' + esc(t) + "</span>"; }).join("") + '</div></div><div class="jd-item-side"><b class="jd-price">' + kes(m.price) + '</b><span class="jd-ctl">' + menuCtl(m) + "</span></div></article>";
+  }
+  function cartInner() {
+    var lines = cartLines(), d = S.dine, locs = diningLocations(), loc = currentLoc(), signed = !!S.auth.user && S.auth.status === "guest";
+    var h = '<div class="jd-cart-head"><h2 class="serif">Your order</h2><button type="button" class="jd-cart-close" data-act="sheet" aria-label="Close order">' + icon("x") + "</button></div>";
+    if (!lines.length) return h + '<div class="jd-empty">' + icon("utensils") + "<p><b>Your order is empty.</b></p><p class=\"small muted\">Add dishes from the menu and they appear here.</p></div>";
+    h += '<ul class="jd-lines">' + lines.map(function (l) { return "<li><span><b>" + l.qty + "×</b> " + esc(l.item.name) + "</span><span>" + kes(l.qty * l.item.price) + "</span></li>"; }).join("") + '</ul><p class="jd-total"><span>Total</span><b>' + kes(cartTotal()) + "</b></p>";
+    if (!signed) return h + '<div class="jd-gate"><p>Sign in with your guest account so the kitchen knows where to bring your order and you can follow it live.</p>' + btn("Sign in to order", { href: "#/account?next=%2Fdining", block: true }) + "</div>";
+    return h + '<div class="field"><label for="d-loc">Deliver to</label><select id="d-loc" data-bind="dine.loc" data-rr>' + locs.map(function (x) { return '<option value="' + esc(x.v) + '"' + (loc && loc.v === x.v ? " selected" : "") + ">" + esc(x.label) + "</option>"; }).join("") + "</select></div>" +
+      (eligibleStays().length ? "" : '<p class="xs muted jd-hint">Residence delivery appears here once your reservation has been accepted.</p>') +
+      '<div class="field"><label for="d-when">When</label><select id="d-when" data-bind="dine.when" data-rr><option value="asap"' + (d.when === "asap" ? " selected" : "") + '>As soon as possible</option><option value="time"' + (d.when === "time" ? " selected" : "") + ">At a set time</option></select></div>" +
+      (d.when === "time" ? '<div class="field"><label for="d-time">Time</label><input id="d-time" type="time" data-bind="dine.time" value="' + esc(d.time) + '"></div>' : "") +
+      '<div class="field"><label for="d-note">Allergies or notes for the chef</label><textarea id="d-note" rows="3" maxlength="400" data-bind="dine.note" placeholder="e.g. no nuts, extra spicy, deliver to the balcony">' + esc(d.note) + "</textarea></div>" +
+      '<div class="field"><label for="d-pay">Payment</label><select id="d-pay" data-bind="dine.pay" data-rr><option value="delivery"' + (d.pay === "delivery" ? " selected" : "") + '>Pay on delivery (cash, M-Pesa or card)</option><option value="bill"' + (d.pay === "bill" ? " selected" : "") + ">Add to my stay bill</option></select></div>" +
+      (d.err ? '<p class="err-text" role="alert">' + esc(d.err) + "</p>" : "") +
+      btn(d.busy ? "Sending to the kitchen…" : "Place order · " + kes(cartTotal()), { act: "order-place", block: true, size: "lg", disabled: d.busy }) +
+      '<button type="button" class="jd-clear" data-act="cart-clear">Clear order</button>';
+  }
+  function fabInner() { var n = cartCount(); return n ? '<button type="button" data-act="sheet">' + icon("bag") + "<span>View order · " + n + " item" + (n > 1 ? "s" : "") + "</span><b>" + kes(cartTotal()) + "</b></button>" : ""; }
+  function orderTimeline(o) {
+    if (o.status === "cancelled") return '<p class="ord-cancel">' + icon("x") + " This order was cancelled.</p>";
+    var idx = ORDER_STEPS.indexOf(o.status);
+    return '<ol class="ord-steps">' + ORDER_STEPS.map(function (s, i) { return '<li class="' + (i < idx ? "done" : i === idx ? "now" : "") + '"><span>' + (i < idx || (i === idx && idx === 3) ? icon("check") : i + 1) + "</span><b>" + (s === "new" ? "Received" : s === "preparing" ? "Preparing" : s === "ready" ? "Ready" : "Delivered") + "</b></li>"; }).join("") + "</ol>";
+  }
+  function orderCardHtml(o) {
+    return '<article class="ord-card"><div class="stay-top"><div><b>Order ' + esc(shortId(o.id)) + "</b><small>" + esc(fmtStamp(o.createdAt)) + " · " + esc(o.location ? o.location.label : "") + '</small></div><span class="s-badge ord-' + esc(o.status) + '">' + esc(ORDER_STATUS[o.status] || o.status) + "</span></div>" +
+      orderTimeline(o) + '<ul class="ord-items">' + (o.items || []).map(function (i) { return "<li>" + i.qty + "× " + esc(i.name) + "</li>"; }).join("") + '</ul><p class="ord-total">' + kes(o.total) + (o.status === "new" ? ' <button type="button" class="ord-cancel-btn" data-act="order-cancel" data-id="' + esc(o.id) + '">Cancel order</button>' : "") + "</p></article>";
+  }
+  function myOrdersInner() {
+    var signed = !!S.auth.user && S.auth.status === "guest";
+    if (!signed) return "";
+    return '<h2 class="serif">Your orders</h2>' + (S.myOrders.length ? S.myOrders.slice(0, 8).map(orderCardHtml).join("") : '<p class="small muted mt-3">Orders you place appear here and update live as the kitchen works on them.</p>');
+  }
+  function pDining() {
+    var cats = MENU_CATS.map(function (c) {
+      return '<section class="jd-cat" id="cat-' + c[0] + '" aria-labelledby="h-' + c[0] + '"><div class="jd-cat-head"><h2 id="h-' + c[0] + '" class="serif">' + esc(c[1]) + "</h2><p>" + esc(c[2]) + '</p></div><div class="jd-grid">' + MENU.filter(function (m) { return m.cat === c[0]; }).map(menuItemHtml).join("") + "</div></section>";
+    }).join("");
+    return pageHeader({ eyebrow: "Dining", title: "Dining, delivered.", desc: "Order breakfast, lunch or dinner to your residence, the pool deck or the beachfront and follow it live from the kitchen.", image: photoSrc("nyali-beach-palms") }) +
+      '<section class="jd-wrap"><div class="container wide"><nav class="jd-chips hide-scrollbar" aria-label="Menu categories">' + MENU_CATS.map(function (c) { return '<a href="#/dining" data-act="jump" data-id="cat-' + c[0] + '">' + esc(c[1]) + "</a>"; }).join("") + "</nav>" +
+      '<div class="jd-layout"><div class="jd-menu">' + cats + '<p class="xs muted jd-fine">Please tell us about allergies in the notes. Prices are in Kenya shillings.</p><div id="my-orders" class="jd-orders">' + myOrdersInner() + '</div></div>' +
+      '<aside id="dine-cart" class="jd-cart' + (S.dine.sheet ? " open" : "") + '" aria-label="Your order">' + cartInner() + "</aside></div></div></section>" +
+      '<div id="cart-fab" class="jd-fab">' + fabInner() + "</div>";
+  }
+  function refreshDine(id) {
+    if (id) { var m = MENU_BY_ID[id], el = document.querySelector('[data-mi="' + id + '"] .jd-ctl'); if (m && el) el.innerHTML = menuCtl(m); }
+    paint("dine-cart", cartInner()); paint("cart-fab", fabInner());
+  }
+  function placeOrder() {
+    var d = S.dine, lines = cartLines(), loc = currentLoc();
+    if (!lines.length || d.busy) return;
+    if (!fbReady() || !S.auth.user || S.auth.status !== "guest") { toast("Please sign in with your guest account to place an order."); location.hash = "#/account?next=%2Fdining"; return; }
+    if (d.when === "time" && !/^\d{2}:\d{2}$/.test(d.time)) { d.err = "Choose the time you would like it delivered."; refreshDine(); return; }
+    d.err = null; d.busy = true; refreshDine();
+    var now = new Date().toISOString(), id = "ORD-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).toUpperCase().slice(2, 4);
+    var order = {
+      id: id, uid: S.auth.user.uid, guest: { name: S.guest.name || "", email: S.guest.email || "", phone: S.guest.phone || S.guest.whatsapp || "" },
+      location: { type: loc.type, label: loc.label, stayRef: loc.stayRef || "", accommodation: loc.acc || "" },
+      items: lines.map(function (l) { return { id: l.item.id, name: l.item.name, qty: l.qty, price: l.item.price }; }),
+      total: cartTotal(), when: d.when === "time" ? d.time : "asap", note: String(d.note || "").slice(0, 400), pay: d.pay,
+      status: "new", createdAt: now, updatedAt: now, statusHistory: [{ s: "new", at: now }]
+    };
+    Data.addOrder(order).then(function (res) {
+      d.busy = false;
+      if (!res.ok) { d.err = "We could not send your order. Please check your connection and try again."; refreshDine(); return; }
+      S.cart = {}; saveCart(); d.note = ""; d.sheet = false; toast("Order " + shortId(id) + " sent to the kitchen.");
+      render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  /* ---- kitchen ---- */
+  function kitchenCounts(os) { var c = { "new": 0, preparing: 0, ready: 0 }; os.forEach(function (o) { if (c[o.status] !== undefined) c[o.status]++; }); return c; }
+  function ticketHtml(o) {
+    var live = o.status === "new" || o.status === "preparing", loc = o.location || {};
+    var acts = o.status === "new" ? btn("Start preparing", { act: "ord-status", attrs: ' data-id="' + esc(o.id) + '" data-v="preparing"' }) + '<button type="button" class="kt-decline" data-act="ord-status" data-id="' + esc(o.id) + '" data-v="cancelled">Decline</button>'
+      : o.status === "preparing" ? btn("Mark ready", { act: "ord-status", attrs: ' data-id="' + esc(o.id) + '" data-v="ready"' })
+      : o.status === "ready" ? btn("Mark delivered", { act: "ord-status", attrs: ' data-id="' + esc(o.id) + '" data-v="delivered"' }) : "";
+    return '<article class="kt kt-' + esc(o.status) + '"><header><b>#' + esc(shortId(o.id)) + '</b><span class="kt-age ' + (live ? ageClass(o.createdAt) : "") + '" data-since="' + esc(o.createdAt) + '"' + (live ? "" : ' data-static="1"') + ">" + (live ? ageText(o.createdAt) : esc(fmtStamp(o.updatedAt || o.createdAt))) + "</span></header>" +
+      '<p class="kt-loc">' + icon("map-pin") + "<span>" + esc(loc.label || "") + (loc.accommodation ? "" : "") + "</span></p>" +
+      '<ul class="kt-items">' + (o.items || []).map(function (i) { return "<li><b>" + i.qty + "×</b> " + esc(i.name) + "</li>"; }).join("") + "</ul>" +
+      (o.note ? '<p class="kt-note"><b>Note</b> ' + esc(o.note) + "</p>" : "") +
+      '<p class="kt-meta">' + esc((o.guest && o.guest.name) || "Guest") + (o.guest && o.guest.phone ? ' · <a href="tel:' + esc(o.guest.phone) + '">' + esc(o.guest.phone) + "</a>" : "") + "<br>" + (o.when && o.when !== "asap" ? "For " + esc(o.when) : "As soon as possible") + " · " + (o.pay === "bill" ? "Stay bill" : "Pay on delivery") + " · " + kes(o.total) + "</p>" +
+      (acts ? '<div class="kt-acts">' + acts + "</div>" : "") + "</article>";
+  }
+  function kitchenBoardHtml() {
+    var os = Data.listOrders(), cols = [["new", "New"], ["preparing", "Preparing"], ["ready", "Ready to serve"]], today = todayISO();
+    var done = os.filter(function (o) { return (o.status === "delivered" || o.status === "cancelled") && String(o.updatedAt || o.createdAt).slice(0, 10) === today; }).slice(0, 12);
+    var oldestFirst = function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); };
+    return '<div class="kb">' + cols.map(function (c) {
+      var list = os.filter(function (o) { return o.status === c[0]; }).sort(oldestFirst);
+      return '<section class="kb-col kb-' + c[0] + '" aria-label="' + c[1] + '"><h3><span>' + c[1] + "</span><b>" + list.length + "</b></h3>" + (list.length ? list.map(ticketHtml).join("") : '<p class="kb-empty">' + (c[0] === "new" ? "No new orders. The pass is quiet." : "Nothing here.") + "</p>") + "</section>";
+    }).join("") + '<section class="kb-col kb-done" aria-label="Completed today"><h3><span>Completed today</span><b>' + done.length + "</b></h3>" + (done.length ? done.map(ticketHtml).join("") : '<p class="kb-empty">Delivered and declined orders appear here.</p>') + "</section></div>";
+  }
+  function chefPortal() {
+    var os = Data.listOrders(), c = kitchenCounts(os), snd = S.staff.chefSound !== false;
+    document.title = (c["new"] ? "(" + c["new"] + ") " : "") + "Kitchen | " + SITE.name;
+    return '<div class="chef"><header class="chef-top"><div class="chef-brand">' + logo("light") + '<span class="chef-tag">' + icon("utensils") + ' Kitchen</span></div><div class="chef-stats"><span class="cs-new"><b>' + c["new"] + "</b> new</span><span><b>" + c.preparing + "</b> preparing</span><span><b>" + c.ready + "</b> ready</span></div>" +
+      '<div class="chef-who"><span>' + esc(staffName()) + '</span><button type="button" data-act="chef-sound" aria-pressed="' + snd + '" title="New order sound">' + icon("bell") + (snd ? " Sound on" : " Sound off") + '</button><button type="button" data-act="staff-logout" aria-label="Sign out">' + icon("log-out") + " Sign out</button></div></header>" +
+      '<main class="chef-main" id="staff-main">' + kitchenBoardHtml() + "</main></div>";
+  }
+  var kSeen = { sig: null, ids: {} };
+  function kitchenSync() {
+    if (!isStaffRoute() || staffMode() !== "cloud" || S.auth.status !== "in") return;
+    var os = Data.listOrders(), sig = JSON.stringify(os.map(function (o) { return [o.id, o.status]; })), role = staffRole(), onKitchen = role === "chef" || S.staff.tab === "kitchen";
+    var fresh = os.filter(function (o) { return o.status === "new" && !kSeen.ids[o.id]; });
+    os.forEach(function (o) { kSeen.ids[o.id] = true; });
+    if (kSeen.sig === null) { kSeen.sig = sig; if (onKitchen && Data.live()) render(); return; }
+    if (sig === kSeen.sig) return; kSeen.sig = sig;
+    if (fresh.length) { toast("New order " + shortId(fresh[0].id) + " · " + ((fresh[0].location && fresh[0].location.label) || "")); if (S.staff.chefSound !== false) beep(); desktopNotify("New kitchen order", shortId(fresh[0].id)); }
+    if (!S.modal && !typingNow()) render();
+  }
+  Data.subscribe(kitchenSync);
+  setInterval(function () {
+    $$("[data-since]").forEach(function (el) { if (el.getAttribute("data-static")) return; el.textContent = ageText(el.getAttribute("data-since")); el.className = "kt-age " + ageClass(el.getAttribute("data-since")); });
+  }, 20000);
+
+  function orderAction(act, t, id) {
+    switch (act) {
+      case "cart-add": if (MENU_BY_ID[id]) { S.cart[id] = Math.min(20, (S.cart[id] || 0) + 1); saveCart(); refreshDine(id); } return true;
+      case "cart-dec": if (S.cart[id]) { S.cart[id]--; if (S.cart[id] <= 0) delete S.cart[id]; saveCart(); refreshDine(id); } return true;
+      case "cart-clear": S.cart = {}; saveCart(); render(); return true;
+      case "sheet": S.dine.sheet = !S.dine.sheet; var cartEl = $("#dine-cart"); if (cartEl) cartEl.classList.toggle("open", S.dine.sheet); document.body.classList.toggle("jd-sheet-open", S.dine.sheet); return true;
+      case "jump": var target = document.getElementById(id); if (target) target.scrollIntoView({ behavior: "smooth", block: "start" }); return true;
+      case "order-place": placeOrder(); return true;
+      case "order-cancel":
+        var mine = S.myOrders.filter(function (o) { return o.id === id; })[0];
+        if (!mine || mine.status !== "new") { toast("This order is already being prepared and can no longer be cancelled here. Please call us."); return true; }
+        if (!window.confirm("Cancel order " + shortId(id) + "?")) return true;
+        Data.updateOrder(id, { status: "cancelled", updatedAt: new Date().toISOString(), statusHistory: (mine.statusHistory || []).concat([{ s: "cancelled", at: new Date().toISOString(), by: "guest" }]) }); return true;
+      case "ord-status":
+        var cur = Data.listOrders().filter(function (o) { return o.id === id; })[0], nv = t.getAttribute("data-v");
+        if (!cur) return true;
+        if (nv === "cancelled" && !window.confirm("Decline order " + shortId(id) + "? The guest will see it as cancelled.")) return true;
+        var at = new Date().toISOString();
+        Data.updateOrder(id, { status: nv, updatedAt: at, handledBy: staffName(), statusHistory: (cur.statusHistory || []).concat([{ s: nv, at: at, by: staffName() }]) }); return true;
+      case "chef-sound": S.staff.chefSound = S.staff.chefSound === false; render(); return true;
+    }
+    return false;
   }
 
   /* carousel swipe */
@@ -2828,7 +3274,7 @@
     var h = $("#site-header"); if (h) h.classList.toggle("solid", window.scrollY > 40 || S.menu);
   }, { passive: true });
   document.addEventListener("fullscreenchange", function () {
-    $$("[data-map]").forEach(function (m) { if (m._ctl) google.maps.event.trigger(m._ctl.map, "resize"); });
+    $$("[data-map]").forEach(function (m) { if (m._ctl) { if (m._ctl.mt) m._ctl.map.resize(); else if (window.google) google.maps.event.trigger(m._ctl.map, "resize"); } });
   });
   window.addEventListener("hashchange", function (e) {
     // in-page anchor like "#search" or "#main" is not a route

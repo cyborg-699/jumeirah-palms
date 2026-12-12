@@ -74,6 +74,15 @@
           getImage: async function (id) { var s = await F.getDoc(F.doc(db, "settings", id)); return s.exists() ? s.data().src : ""; },
           saveImage: function (id, src) { return F.setDoc(F.doc(db, "settings", id), { kind: "image", src: src, createdAt: new Date().toISOString() }); },
           deleteImage: function (id) { return F.deleteDoc(F.doc(db, "settings", id)); },
+          createStay: function (s) { return F.setDoc(F.doc(db, "stays", s.reference), s); },
+          updateStay: function (ref, patch) { return F.updateDoc(F.doc(db, "stays", ref), patch); },
+          subscribeStay: function (ref, cb, err) { return F.onSnapshot(F.doc(db, "stays", ref), function (s) { cb(s.exists() ? Object.assign({ reference: s.id }, s.data()) : null); }, err); },
+          subscribeMyStays: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "stays"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },
+          getOccupiedStays: async function () { var s = await F.getDocs(F.query(F.collection(db, "stays"), F.where("status", "==", "confirmed"), F.limit(300))); return list(s); },
+          createOrder: function (o) { return F.setDoc(F.doc(db, "orders", o.id), o); },
+          updateOrder: function (id, patch) { return F.updateDoc(F.doc(db, "orders", id), patch); },
+          subscribeOrders: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"), F.limit(300)), function (s) { cb(list(s)); }, err); },
+          subscribeMyOrders: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },
           logActivity: function (e) { return F.addDoc(F.collection(db, "activity"), e); },
           subscribeActivity: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "activity"), F.orderBy("at", "desc"), F.limit(200)), function (s) { cb(list(s)); }, err); }
         };
