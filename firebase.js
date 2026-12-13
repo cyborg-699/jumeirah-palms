@@ -74,6 +74,7 @@
           getImage: async function (id) { var s = await F.getDoc(F.doc(db, "settings", id)); return s.exists() ? s.data().src : ""; },
           saveImage: function (id, src) { return F.setDoc(F.doc(db, "settings", id), { kind: "image", src: src, createdAt: new Date().toISOString() }); },
           deleteImage: function (id) { return F.deleteDoc(F.doc(db, "settings", id)); },
+          getBooking: async function (id) { var s = await F.getDoc(F.doc(db, "bookings", id)); return s.exists() ? s.data() : null; },
           createStay: function (s) { return F.setDoc(F.doc(db, "stays", s.reference), s); },
           updateStay: function (ref, patch) { return F.updateDoc(F.doc(db, "stays", ref), patch); },
           subscribeStay: function (ref, cb, err) { return F.onSnapshot(F.doc(db, "stays", ref), function (s) { cb(s.exists() ? Object.assign({ reference: s.id }, s.data()) : null); }, err); },

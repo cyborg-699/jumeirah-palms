@@ -130,7 +130,8 @@ service cloud.firestore {
                     && request.resource.data.guest.fullName is string
                     && request.resource.data.guest.fullName.size() < 120;
 
-      allow read: if isStaff();
+      allow get: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow list: if isStaff();
 
       // Staff can process operational fields. Financial and pricing changes are
       // restricted to administrators and the owner.
