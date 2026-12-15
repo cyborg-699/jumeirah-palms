@@ -23,7 +23,7 @@
 
   var MAPS = {
     apiKey: "", // not needed: the map uses a Google Maps embed
-    verifiedCoordinates: { lat: -4.05216, lng: 39.66529 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
+    verifiedCoordinates: { lat: -4.0341561, lng: 39.7159543 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
     placeId: "",
     propertyQuery: "Jumeirah Palms Resort, Mount Kenya Road, Nyali, Mombasa, Kenya",
     defaultZoom: 16.5,
@@ -2457,7 +2457,7 @@
       if (S.rcpt.speak === route.parts[1].toUpperCase() && S.rcpt.booking && (rcptStatus() === "confirmed" || rcptStatus() === "completed")) { S.rcpt.speak = ""; speakNote(thankYouText(S.rcpt.booking)); }
     } else if (S.rcpt.speaking) { stopNote(); }
     var mb = document.getElementById("made-by");
-    if (!mb) { mb = document.createElement("p"); mb.id = "made-by"; mb.className = "made-by"; mb.innerHTML = 'Made by <b class="made-by-name">ℂɎβ⌬ЯᎶ</b> (Cyborg)'; document.body.appendChild(mb); }
+    if (!mb) { mb = document.createElement("p"); mb.id = "made-by"; mb.className = "made-by"; mb.innerHTML = 'Made by <b class="made-by-name">ℂɎβ⌬ЯᎶ</b>'; document.body.appendChild(mb); }
     document.body.classList.toggle("on-chef", !!$(".chef"));
   }
 
@@ -2560,21 +2560,45 @@
   }
 
   /* ---- Google Maps iframe (no API key needed) ---- */
-  function mapEmbedSrc(q, z) { return "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&z=" + z + "&hl=en&output=embed"; }
+  function mapEmbedSrc(q, z, t) {
+    if (t === "sv") { var c = MAPS.verifiedCoordinates; return "https://maps.google.com/maps?q=&layer=c&cbll=" + c.lat + "," + c.lng + "&cbp=11,0,0,0,0&hl=en&output=svembed"; }
+    return "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&t=" + (t || "m") + "&z=" + z + "&hl=en&output=embed";
+  }
   function initMapsEmbed() {
-    var c = MAPS.verifiedCoordinates, home = c.lat + "," + c.lng + "(Jumeirah Palms & Resort)";
+    var c = MAPS.verifiedCoordinates, home = c.lat + "," + c.lng;
     $$("[data-map]", app).forEach(function (el) {
-      var variant = el.getAttribute("data-map");
-      el.innerHTML = '<iframe class="gmap-embed" title="Google Map of Jumeirah Palms &amp; Resort, Nyali, Mombasa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="' + esc(mapEmbedSrc(home, 17)) + '"></iframe>' +
+      var variant = el.getAttribute("data-map"), st = { q: home, z: 17, t: "m" };
+      el.innerHTML = '<iframe class="gmap-embed" title="Google Map of Jumeirah Palms &amp; Resort, Nyali, Mombasa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allow="fullscreen; accelerometer; gyroscope" allowfullscreen src="' + esc(mapEmbedSrc(home, 17, "m")) + '"></iframe>' +
+        '<div class="map-ui map-side"><div class="map-menu" hidden>' + [["m", "Map"], ["k", "Satellite"], ["p", "Terrain"], ["sv", "Street View 360°"]].map(function (o) { return '<button type="button" data-mact="layer" data-v="' + o[0] + '" aria-pressed="' + (o[0] === "m") + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+        '<button type="button" class="map-btn" data-mact="layers" aria-label="Map layers" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></button>' +
+        '<button type="button" class="map-btn" data-mact="efull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div>' +
         '<div class="map-ui map-links"><a class="pill-link dark" href="' + directionsUrl() + '" target="_blank" rel="noopener noreferrer">' + icon("navigation") + ' Directions</a><a class="pill-link gold" href="' + exploreUrl() + '" target="_blank" rel="noopener noreferrer">Open in Google Maps ' + icon("external") + "</a></div>";
       var frame = $(".gmap-embed", el);
-      el._ctl = { embed: true, focus: function (id) { var l = MAPS.landmarks.filter(function (x) { return x.id === id; })[0]; if (l && frame) frame.src = mapEmbedSrc(l.query, 15); } };
+      function load() {
+        frame.src = mapEmbedSrc(st.q, st.z, st.t);
+        $$('[data-mact="layer"]', el).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === st.t)); });
+      }
+      el._ctl = { embed: true,
+        layer: function (t) { st.t = t; if (t === "sv") { st.q = home; st.z = 17; } load(); },
+        focus: function (id) { var l = MAPS.landmarks.filter(function (x) { return x.id === id; })[0]; if (l) { st.q = l.query; st.z = 15; if (st.t === "sv") st.t = "m"; load(); } } };
       if (variant === "full") MAPS.landmarks.forEach(function (l) { var row = $('[data-lm="' + l.id + '"]'); if (row) { var lk = $("[data-lm-link]", row), bt = $("button", row); if (lk) lk.hidden = true; if (bt) bt.hidden = false; } });
     });
   }
   function mapAction(btnEl) {
     var el = btnEl.closest("[data-map]"), c = el && el._ctl; if (!c) return;
-    if (c.embed) return;
+    if (c.embed) {
+      var act = btnEl.getAttribute("data-mact"), menu = $(".map-menu", el), lb = $('[data-mact="layers"]', el);
+      if (act === "layers") { menu.hidden = !menu.hidden; lb.setAttribute("aria-expanded", String(!menu.hidden)); }
+      else if (act === "layer") { c.layer(btnEl.getAttribute("data-v")); menu.hidden = true; lb.setAttribute("aria-expanded", "false"); }
+      else if (act === "efull") {
+        var fe = document.fullscreenElement || document.webkitFullscreenElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (el.classList.contains("map-full")) el.classList.remove("map-full");
+        else if (fe) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else if (rq) { var p = rq.call(el); if (p && p.catch) p.catch(function () { el.classList.add("map-full"); }); }
+        else el.classList.add("map-full");
+      }
+      return;
+    }
     var m = c.map, a = btnEl.getAttribute("data-mact");
     function setType(t) {
       c.type = t; m.setMapTypeId(t); m.setTilt(t === "roadmap" ? 0 : 45);
@@ -2948,6 +2972,69 @@
     if (route.path === "/dining") { paint("my-orders", myOrdersInner()); paint("dine-cart", cartInner()); paint("cart-fab", fabInner()); }
     if (route.path === "/track" || route.path === "/booking/summary") paint("track-card", trackInner()); refreshReceipt();
   }
+
+  /* ---- live booking notifications ---- */
+  var BookWatch = {
+    subs: {},
+    watch: function (ref) {
+      var f = window.JPFB; if (!ref || this.subs[ref] || !f || !f.subscribeStay) return;
+      var me = this;
+      me.subs[ref] = f.subscribeStay(ref, function (s) {
+        if (!s || (s.status !== "confirmed" && s.status !== "cancelled")) return;
+        var seen = readLocal("booking-notified", {}) || {};
+        if (seen[ref] === s.status) return;
+        var local = (readLocal("my-bookings", {}) || {})[ref];
+        var get = local ? Promise.resolve(local) : (f.getBooking ? f.getBooking(ref).catch(function () { return null; }) : Promise.resolve(null));
+        get.then(function (b) {
+          seen = readLocal("booking-notified", {}) || {};
+          if (seen[ref] === s.status) return;
+          if (b && !local) { var all = readLocal("my-bookings", {}) || {}; all[ref] = b; writeLocal("my-bookings", all); }
+          seen[ref] = s.status; writeLocal("booking-notified", seen);
+          me.show(s, b);
+        });
+      }, function () { delete me.subs[ref]; });
+    },
+    scan: function () {
+      if (!fbReady()) return;
+      var me = this;
+      Object.keys(readLocal("my-bookings", {}) || {}).forEach(function (r) { me.watch(r); });
+      (S.myStays || []).forEach(function (x) { me.watch(x.reference); });
+    },
+    show: function (s, b) {
+      var name = (b && b.guest && b.guest.fullName) || "for choosing us", ok = s.status === "confirmed";
+      var dates = formatDate(s.checkIn) + " to " + formatDate(s.checkOut);
+      var msg = ok ? "Thank you " + name + " for booking a stay at Jumeirah Palms and Resort for " + dates + "."
+                   : "Your booking " + s.reference + " at Jumeirah Palms and Resort for " + dates + " was cancelled. Please contact us if this is unexpected.";
+      var box = $("#book-notes");
+      if (!box) { box = document.createElement("div"); box.id = "book-notes"; box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
+      var n = document.createElement("div"); n.className = "book-note " + s.status;
+      n.innerHTML = "<h4>" + (ok ? "Booking confirmed" : "Booking cancelled") + "</h4><p>" + esc(msg) + '</p><div class="row">' + (ok ? '<button type="button" data-bn="print">Print receipt</button>' : "") + '<button type="button" data-bn="close">Close</button></div>';
+      n.addEventListener("click", function (e) {
+        var t = e.target.closest("[data-bn]"); if (!t) return;
+        n.remove();
+        if (t.getAttribute("data-bn") !== "print") return;
+        location.hash = "#/receipt/" + encodeURIComponent(s.reference);
+        var tries = 0, iv = setInterval(function () {
+          if ($("#receipt-doc")) { clearInterval(iv); setTimeout(function () { window.print(); }, 400); }
+          else if (++tries > 40) clearInterval(iv);
+        }, 250);
+      });
+      box.appendChild(n);
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          var title = ok ? "Booking confirmed" : "Booking cancelled", o = { body: msg, tag: s.reference + s.status };
+          if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.active) r.showNotification(title, o); else new Notification(title, o); }).catch(function () { /* ignore */ });
+          else new Notification(title, o);
+        }
+      } catch (e) { /* ignore */ }
+    }
+  };
+  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () { /* ignore */ });
+  window.addEventListener("jpfb-ready", function () { BookWatch.scan(); });
+  setInterval(function () { BookWatch.scan(); }, 4000);
+  document.addEventListener("click", function () {
+    try { if ("Notification" in window && Notification.permission === "default" && Object.keys(readLocal("my-bookings", {}) || {}).length) Notification.requestPermission(); } catch (e) { /* ignore */ }
+  });
 
   /* ---- tracking a single request by reference ---- */
   function ensureTrack(ref) {
