@@ -3791,3 +3791,10 @@ body.on-chef .made-by-name { color: #c8964b; }
 .book-note button { padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(39,76,96,.25); background: #fff; color: #17394B; font-weight: 600; font-size: .75rem; cursor: pointer; }
 .book-note button[data-bn="print"] { background: #17394B; color: #fff; }
 @media print { #book-notes { display: none !important; } }
+
+.map .map-links { flex-direction: column-reverse !important; flex-wrap: nowrap !important; align-items: flex-start !important; left: 12px !important; right: auto !important; bottom: 38px !important; }
+#book-pill { position: fixed; z-index: 39; left: 50%; transform: translateX(-50%); bottom: calc(74px + env(safe-area-inset-bottom)); padding: 10px 16px; border-radius: 999px; background: #8a6a2f; color: #fff; font-size: .72rem; font-weight: 600; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 22px rgba(16,46,61,.25); }
+#book-pill.confirmed { background: #2f7d5b; }
+#book-pill.cancelled { background: #a33b32; }
+@media (min-width: 1024px) { #book-pill { bottom: 20px; } }
+@media print { #book-pill { display: none !important; } }

@@ -23,7 +23,7 @@
 
   var MAPS = {
     apiKey: "", // not needed: the map uses a Google Maps embed
-    verifiedCoordinates: { lat: -4.0341561, lng: 39.7159543 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
+    verifiedCoordinates: { lat: -4.0300167706332255, lng: 39.71921557423991 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
     placeId: "",
     propertyQuery: "Jumeirah Palms Resort, Mount Kenya Road, Nyali, Mombasa, Kenya",
     defaultZoom: 16.5,
@@ -1188,7 +1188,18 @@
   var seen = { sig: null, b: 0, e: 0 };
   var cloudInit = false;
   S.auth = { status: "loading", user: null, profile: null, err: null, busy: false };
-  function isStaffRoute() { return route.parts[0] === "staff"; }
+  function roundOwner() {
+    if (!isStaffRoute() || staffRole() !== "owner") return;
+    $$("div:not([data-rd]),section:not([data-rd]),article:not([data-rd]),aside:not([data-rd]),header:not([data-rd]),nav:not([data-rd]),table:not([data-rd]),input:not([data-rd]),select:not([data-rd]),textarea:not([data-rd]),button:not([data-rd])").forEach(function (e) {
+      e.setAttribute("data-rd", "");
+      var cs = getComputedStyle(e), r = cs.borderTopLeftRadius;
+      if (r.indexOf("%") > -1) return;
+      if (["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"].some(function (k) { return parseFloat(cs[k]) < 14; })) { e.style.setProperty("border-radius", "16px", "important"); if (e.tagName === "TABLE") { e.style.borderCollapse = "separate"; e.style.borderSpacing = "0"; e.style.overflow = "hidden"; } }
+    });
+  }
+  var roundQueued = false;
+  new MutationObserver(function () { if (roundQueued) return; roundQueued = true; requestAnimationFrame(function () { roundQueued = false; roundOwner(); }); }).observe(document.body, { childList: true, subtree: true });
+  function isStaffRoute() { return route.parts[0] === "staff" || route.parts[0] === "chef"; }
   function staffMode() { return fbReady() ? "cloud" : (window.JPFB_FAILED ? "unavailable" : "wait"); }
   function staffRole() { return S.auth.profile ? S.auth.profile.role : null; }
   function staffRank() { return ROLE_RANK[staffRole()] || 0; }
@@ -1321,8 +1332,18 @@
       field({ label: "Password", type: "password", path: "staff.pass", err: st.err, ac: "current-password" }) +
       btn(S.auth.busy ? "Signing in…" : "Sign in", { type: "submit", block: true, size: "lg", disabled: S.auth.busy }) + "</form>" +
       '<p class="xs mt-4"><a href="#" data-act="staff-reset" class="gold-deep-text" style="text-decoration:underline">Forgot your password?</a></p>' +
-      '<p class="auth-switch">New team member? <a href="#/team-access">Request an account</a></p>' +
+      '<p class="auth-switch">New team member? <a href="#/team-access">Request an account</a></p><p class="auth-switch">Kitchen team? <a href="#/chef">Open the chef portal</a></p>' +
       '<div class="mt-6">' + notice("Staff, administrator and owner accounts are activated only after approval by the authorised management team.") + '</div><p class="xs mt-6 text-center"><a href="#/">← Back to the guest website</a></p></div></section>';
+  }
+  function chefLogin() {
+    var st = S.staff;
+    return '<section class="s-login s-login-chef"><div class="s-login-card"><div class="s-login-logo">' + logo("dark") + '</div><p class="eyebrow">KITCHEN PORTAL</p><h1>Chef sign in.</h1><p class="small muted mt-2">Sign in with your approved chef account.</p>' +
+      '<form data-form="staff-login" novalidate class="mt-6" style="display:grid;gap:16px">' +
+      field({ label: "Chef email", type: "email", path: "staff.email", ac: "username" }) +
+      field({ label: "Password", type: "password", path: "staff.pass", err: st.err, ac: "current-password" }) +
+      btn(S.auth.busy ? "Signing in…" : "Enter kitchen", { type: "submit", block: true, size: "lg", disabled: S.auth.busy }) + "</form>" +
+      '<div class="mt-6">' + authProviderButtons("staff") + '</div><p class="xs mt-4"><a href="#" data-act="staff-reset" class="gold-deep-text" style="text-decoration:underline">Forgot your password?</a></p>' +
+      '<p class="auth-switch">New chef? <a href="#/team-access">Request an account</a></p><p class="xs mt-6 text-center"><a href="#/staff">Staff sign in</a> · <a href="#/">Guest website</a></p></div></section>';
   }
   function pendingTeamApproval() {
     var r = S.auth.request || {};
@@ -1680,15 +1701,17 @@
     if (mode === "wait") return connecting();
     if (mode === "unavailable") return staffUnavailable();
     if (S.auth.status === "loading") return connecting();
-    if (!S.auth.user) return staffLogin();
+    if (!S.auth.user) return route.parts[0] === "chef" ? chefLogin() : staffLogin();
     if (S.auth.status === "pending") return pendingTeamApproval();
     if (S.auth.status === "noaccess") return noAccess();
 
     var st = S.staff, role = staffRole(), rank = staffRank(), bs = Data.listBookings(), es = Data.listEnquiries();
     if (!ROLE_RANK[role]) return noAccess();
-    if (role === "chef") return chefPortal();
+    var onChef = route.parts[0] === "chef";
+    if (role === "chef") { if (!onChef) { location.replace("#/chef"); return connecting(); } return chefPortal(); }
+    if (onChef) { if (rank >= 2) return chefPortal(); location.replace("#/staff"); return connecting(); }
     seen.sig = JSON.stringify([bs, es]); seen.b = bs.length; seen.e = es.length;
-    var tabs = STAFF_TABS.filter(function (t) { return rank >= t[3]; });
+    var tabs = STAFF_TABS.filter(function (t) { return rank >= t[3] && !(role === "staff" && t[0] === "kitchen"); });
     if (!tabs.some(function (t) { return t[0] === st.tab; })) st.tab = "dashboard";
     var pending = bs.filter(function (b) { return b.status === "pending"; }).length;
     var newEnq = es.filter(function (x) { return x.status === "new"; }).length;
@@ -2403,7 +2426,7 @@
     if (parts[0] === "receipt" && parts[1]) return pReceipt(parts[1]);
     if (p === "/account") return guestAccountPage();
     if (p === "/team-access") return teamAccessPage();
-    if (parts[0] === "staff") return pStaff();
+    if (parts[0] === "staff" || parts[0] === "chef") return pStaff();
     if (parts[0] === "accommodations" && parts[1]) return pDetail(parts[1]);
     var map = { "/dining": pDining, "/track": pTrack, "/about": pAbout, "/accommodations": pAccommodations, "/amenities": pAmenities, "/offers": pOffers, "/gallery": pGallery, "/location": pLocation, "/contact": pContact, "/faq": pFaq, "/booking": pBooking, "/booking/summary": pSummary, "/privacy": pPrivacy, "/terms": pTerms };
     if (map[p]) return map[p]();
@@ -2428,7 +2451,6 @@
   }
   function onRoute() {
     route = parseRoute();
-    if (route.parts[0] === "chef") { location.replace("#/staff"); return; }
     S.menu = false; S.lb = null; S.modal = null; seen.sig = null; S.staff.err = null;
     document.body.classList.toggle("staff-mode", isStaffRoute());
     if (route.path === "/booking") { S.step = 0; S.stayError = null; S.guestErrors = {}; }
@@ -2980,7 +3002,9 @@
       var f = window.JPFB; if (!ref || this.subs[ref] || !f || !f.subscribeStay) return;
       var me = this;
       me.subs[ref] = f.subscribeStay(ref, function (s) {
-        if (!s || (s.status !== "confirmed" && s.status !== "cancelled")) return;
+        if (!s) return;
+        me.pill(s);
+        if (s.status !== "confirmed" && s.status !== "cancelled") return;
         var seen = readLocal("booking-notified", {}) || {};
         if (seen[ref] === s.status) return;
         var local = (readLocal("my-bookings", {}) || {})[ref];
@@ -2997,8 +3021,21 @@
     scan: function () {
       if (!fbReady()) return;
       var me = this;
-      Object.keys(readLocal("my-bookings", {}) || {}).forEach(function (r) { me.watch(r); });
+      var last = readLocal("last-booking-request", null);
+      Object.keys(readLocal("my-bookings", {}) || {}).concat(readLocal("my-refs", []) || [], last && last.reference ? [last.reference] : []).forEach(function (r) { me.watch(r); Push.register(r); });
       (S.myStays || []).forEach(function (x) { me.watch(x.reference); });
+    },
+    last: {},
+    pill: function (s) { this.last[s.reference] = s; this.paintPill(); },
+    paintPill: function () {
+      var p = $("#book-pill"), all = this.last, refs = Object.keys(all).filter(function (r) { return all[r].status !== "completed" && !(all[r].checkOut < todayISO()); });
+      if (!refs.length || isStaffRoute() || /^(track|receipt)$/.test(route.parts[0] || "")) { if (p) p.remove(); return; }
+      refs.sort(function (a, b) { return String(all[b].updatedAt || "").localeCompare(String(all[a].updatedAt || "")); });
+      var s = all[refs[0]], txt = { pending: "Request pending", confirmed: "Request confirmed", cancelled: "Request cancelled" }[s.status];
+      if (!txt) return;
+      if (!p) { p = document.createElement("a"); p.id = "book-pill"; document.body.appendChild(p); }
+      p.className = s.status; p.textContent = txt + " \u00b7 " + s.reference;
+      p.href = s.status === "confirmed" ? "#/receipt/" + encodeURIComponent(s.reference) : "#/track?ref=" + encodeURIComponent(s.reference);
     },
     show: function (s, b) {
       var name = (b && b.guest && b.guest.fullName) || "for choosing us", ok = s.status === "confirmed";
@@ -3029,6 +3066,17 @@
       } catch (e) { /* ignore */ }
     }
   };
+  var Push = {
+    done: {},
+    register: function (ref) {
+      var f = window.JPFB, me = this;
+      if (!ref || me.done[ref] || !f || !f.savePushToken || !("Notification" in window) || Notification.permission !== "granted") return;
+      me.done[ref] = true;
+      var b = (readLocal("my-bookings", {}) || {})[ref];
+      f.savePushToken(ref, (b && b.guest && b.guest.fullName) || "").catch(function (e) { console.warn("Push registration failed", e); setTimeout(function () { delete me.done[ref]; }, 60000); });
+    }
+  };
+  setInterval(function () { BookWatch.paintPill(); }, 1000);
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () { /* ignore */ });
   window.addEventListener("jpfb-ready", function () { BookWatch.scan(); });
   setInterval(function () { BookWatch.scan(); }, 4000);

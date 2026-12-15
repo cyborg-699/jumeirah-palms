@@ -1,5 +1,6 @@
 /* Firebase bridge: loads the SDK and exposes window.JPFB to app.js. */
     (async function () {
+      var VAPID_KEY = "PASTE_YOUR_WEB_PUSH_PUBLIC_KEY";
       var V = "10.14.1", B = "https://www.gstatic.com/firebasejs/" + V + "/";
       try {
         var mods = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-auth.js"), import(B + "firebase-firestore.js"), import(B + "firebase-functions.js")]);
@@ -76,7 +77,23 @@
           deleteImage: function (id) { return F.deleteDoc(F.doc(db, "settings", id)); },
           getBooking: async function (id) { var s = await F.getDoc(F.doc(db, "bookings", id)); return s.exists() ? s.data() : null; },
           createStay: function (s) { return F.setDoc(F.doc(db, "stays", s.reference), s); },
-          updateStay: function (ref, patch) { return F.updateDoc(F.doc(db, "stays", ref), patch); },
+          updateStay: async function (ref, patch) {
+            var d = F.doc(db, "stays", ref), s = await F.getDoc(d);
+            if (s.exists()) return F.updateDoc(d, patch);
+            var bs = await F.getDoc(F.doc(db, "bookings", ref)); if (!bs.exists()) return;
+            var b = bs.data(), now = new Date().toISOString();
+            return F.setDoc(d, { reference: ref, accommodationId: b.accommodationId || "", checkIn: b.checkIn || "", checkOut: b.checkOut || "", rooms: b.rooms || 1, status: patch.status, uid: b.uid || "", createdAt: b.createdAt || now, updatedAt: now });
+          },
+          savePushToken: async function (ref, name) {
+            if (VAPID_KEY.indexOf("PASTE") === 0 || !("serviceWorker" in navigator)) return;
+            var M = await import(B + "firebase-messaging.js");
+            if (!(await M.isSupported())) return;
+            var reg = await navigator.serviceWorker.register("sw.js");
+            await navigator.serviceWorker.ready;
+            var token = await M.getToken(M.getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+            if (!token) return;
+            return F.setDoc(F.doc(db, "pushTokens", ref, "devices", token), { token: token, name: String(name || "").slice(0, 120), updatedAt: new Date().toISOString() });
+          },
           subscribeStay: function (ref, cb, err) { return F.onSnapshot(F.doc(db, "stays", ref), function (s) { cb(s.exists() ? Object.assign({ reference: s.id }, s.data()) : null); }, err); },
           subscribeMyStays: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "stays"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },
           getOccupiedStays: async function () { var s = await F.getDocs(F.query(F.collection(db, "stays"), F.where("status", "==", "confirmed"), F.limit(300))); return list(s); },

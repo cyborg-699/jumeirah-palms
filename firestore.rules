@@ -152,9 +152,18 @@ service cloud.firestore {
       allow create: if request.resource.data.status == 'pending'
                     && request.resource.data.reference == ref
                     && request.resource.data.keys().hasOnly(['reference', 'accommodationId', 'checkIn', 'checkOut', 'rooms', 'status', 'uid', 'createdAt', 'updatedAt']);
+      allow create: if isStaff() && request.resource.data.reference == ref;
       allow update: if isStaff()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if isAdmin();
+    }
+
+    match /pushTokens/{ref}/devices/{token} {
+      allow create, update: if exists(/databases/$(database)/documents/stays/$(ref))
+                    && request.resource.data.keys().hasOnly(['token', 'name', 'updatedAt'])
+                    && request.resource.data.token == token
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() <= 120;
     }
 
     match /orders/{id} {
