@@ -252,31 +252,31 @@
 
   var GALLERY_CATS = ["Residences", "Resort & pool", "Ocean views", "Penthouse", "Dining"];
   /* Add your own photos here: ["https://…/photo.jpg", "Residences", "Caption"] (categories: Residences, Resort & pool, Ocean views, Penthouse, Dining) */
-  var EXTRA_GALLERY = ["7e8c1ff5", "784596ba", "959c37e2", "bb5fc79f", "9c4b45d4"].map(function (h) { return ["https://media.vrbo.com/lodging/113000000/112100000/112096100/112096079/" + h + ".jpg?impolicy=resizecrop&rw=3840&ra=fit", "Residences", "Jumeirah Palms Resort"]; });
+  var EXTRA_GALLERY = ["7e8c1ff5", "784596ba", "959c37e2", "bb5fc79f", "9c4b45d4"].map(function (h, n) { return ["https://media.vrbo.com/lodging/113000000/112100000/112096100/112096079/" + h + ".jpg?impolicy=resizecrop&rw=3840&ra=fit", "Residences", ["Staying at Jumeirah Palms", "A look around the property", "Life at the resort", "Your coastal getaway", "Welcome to Jumeirah Palms"][n]]; });
   var GALLERY_DEFAULTS = [
-    ["t21", "Resort & pool", "Pool deck facing the Indian Ocean"], ["t46", "Resort & pool", "Pool and sun loungers"],
-    ["t1b", "Ocean views", "Balcony with an ocean outlook"], ["b630469837", "Resort & pool", "The resort, Nyali"],
-    ["b633438387", "Residences", "Apartment with balcony"], ["b629050267", "Residences", "Oceanfront one-bedroom residence"],
-    ["b629050187", "Residences", "Bathroom"], ["t20", "Resort & pool", "Outdoor terrace"],
-    ["t22", "Ocean views", "Beachfront at Jumeirah Palms"], ["b629050840", "Residences", "Living area"],
-    ["b629050308", "Residences", "Bedroom"], ["b629050278", "Residences", "Bedroom with fresh linen"],
-    ["t2e1f", "Ocean views", "Sea view from the residences"], ["b630470587", "Residences", "Lounge"],
-    ["b630470440", "Residences", "Residence interior"], ["b630469606", "Residences", "Kitchen"],
-    ["t23", "Resort & pool", "Resort grounds"], ["b630469195", "Residences", "Kitchenette"],
-    ["b629050277", "Residences", "Bathroom"], ["b629050200", "Residences", "Residence details"],
+    ["t21", "Resort & pool", "Pool deck facing the Indian Ocean"], ["t46", "Resort & pool", "Sun loungers beside the pool"],
+    ["t1b", "Ocean views", "Balcony with an ocean outlook"], ["b630469837", "Resort & pool", "Jumeirah Palms Resort in Nyali"],
+    ["b633438387", "Residences", "Apartment opening onto its balcony"], ["b629050267", "Residences", "Oceanfront one-bedroom residence"],
+    ["b629050187", "Residences", "Private bathroom"], ["t20", "Resort & pool", "Open-air terrace"],
+    ["t22", "Ocean views", "Beachfront at Jumeirah Palms"], ["b629050840", "Residences", "Light-filled living area"],
+    ["b629050308", "Residences", "A restful bedroom"], ["b629050278", "Residences", "Bedroom with fresh linen"],
+    ["t2e1f", "Ocean views", "Sea view from the residences"], ["b630470587", "Residences", "Guest lounge seating"],
+    ["b630470440", "Residences", "Inside a coastal residence"], ["b630469606", "Residences", "Self-catering kitchen"],
+    ["t23", "Resort & pool", "Resort grounds"], ["b630469195", "Residences", "Compact kitchenette"],
+    ["b629050277", "Residences", "En-suite bathroom"], ["b629050200", "Residences", "Finishing touches in the residence"],
     ["t2e20", "Ocean views", "The Nyali shoreline"], ["b629050284", "Residences", "Dining corner"],
-    ["b629050298", "Residences", "Bedroom"], ["b629050303", "Residences", "Living room"],
-    ["t1f", "Resort & pool", "Pool at dusk"], ["b629050300", "Residences", "Residence interior"],
-    ["b629050368", "Residences", "Balcony seating"], ["b629050384", "Residences", "Bathroom"],
-    ["t1c", "Resort & pool", "Poolside"], ["b629050848", "Residences", "Bedroom"],
-    ["b633438022", "Residences", "Living area"], ["b633438023", "Residences", "Bedroom"],
-    ["t2e21", "Ocean views", "Ocean from the deck"], ["b633438015", "Residences", "Kitchen"],
-    ["b633438010", "Residences", "Residence interior"], ["b633438334", "Residences", "Balcony"],
-    ["b633438009", "Residences", "Bathroom"], ["b633438208", "Residences", "Residence details"],
-    ["t2e1e", "Resort & pool", "Resort walkway"], ["b623768912", "Residences", "Residence interior"],
-    ["b716964626", "Residences", "Living area"], ["b716966088", "Residences", "Bedroom"],
-    ["t2e24", "Ocean views", "Coastline view"], ["t2e18", "Resort & pool", "Resort at night"],
-    ["t2e1c", "Resort & pool", "Pool terrace"], ["t48", "Resort & pool", "Pool deck"],
+    ["b629050298", "Residences", "Bedroom for a quiet night"], ["b629050303", "Residences", "Living room for slow afternoons"],
+    ["t1f", "Resort & pool", "Pool at dusk"], ["b629050300", "Residences", "Residence interior with coastal character"],
+    ["b629050368", "Residences", "Balcony seating"], ["b629050384", "Residences", "Guest washroom"],
+    ["t1c", "Resort & pool", "Poolside afternoon"], ["b629050848", "Residences", "Comfortable sleeping space"],
+    ["b633438022", "Residences", "Sitting area to unwind in"], ["b633438023", "Residences", "Bedroom retreat"],
+    ["t2e21", "Ocean views", "Indian Ocean from the deck"], ["b633438015", "Residences", "Fitted kitchen"],
+    ["b633438010", "Residences", "A home away from home"], ["b633438334", "Residences", "Private balcony"],
+    ["b633438009", "Residences", "Residence bathroom"], ["b633438208", "Residences", "Details of the stay"],
+    ["t2e1e", "Resort & pool", "Resort walkway"], ["b623768912", "Residences", "Thoughtfully furnished interior"],
+    ["b716964626", "Residences", "Relaxed family living space"], ["b716966088", "Residences", "Bedroom made up for arrival"],
+    ["t2e24", "Ocean views", "Coastline view"], ["t2e18", "Resort & pool", "The resort after dark"],
+    ["t2e1c", "Resort & pool", "Pool terrace"], ["t48", "Resort & pool", "Wide view of the pool deck"],
     ["aHero", "Penthouse", "Penthouse living room"], ["aView", "Penthouse", "Penthouse ocean view"],
     ["aKitchen", "Penthouse", "Penthouse kitchen"], ["aBalcony", "Penthouse", "Penthouse balcony"],
     ["aBed1", "Penthouse", "Penthouse primary suite"], ["aBed2", "Penthouse", "Penthouse second suite"],
@@ -1225,7 +1225,7 @@
   var ROLE_LABEL = { staff: "Staff / worker", chef: "Chef / kitchen", admin: "Admin", owner: "Owner" };
   var STAFF_TABS = [
     ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["enquiries", "Guest enquiries", "mail", 1], ["kitchen", "Kitchen orders", "utensils", 1, true],
-    ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2, true], ["activity", "Activity log", "clipboard-list", 2, true], ["insights", "Analytics", "layout", 3, true], ["rates", "Rates & prices", "sliders", 2], ["photos", "Photos & gallery", "images", 2]
+    ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2, true], ["activity", "Activity log", "clipboard-list", 2, true], ["insights", "Analytics", "layout", 3, true], ["rates", "Rates & prices", "sliders", 2], ["photos", "Gallery", "images", 2]
   ];
   var PAY_METHODS = ["M-Pesa", "Cash", "Card", "Bank transfer", "Other"];
 
@@ -1679,7 +1679,7 @@
         team: ["PEOPLE & ACCESS", "Team management", "Manage staff accounts and day-to-day access."],
         approvals: ["PEOPLE & ACCESS", "Access approvals", "Review new team applications before granting access."],
         rates: ["COMMERCIAL SETTINGS", "Rates & pricing", "Maintain the public accommodation rates, seasonal pricing and add-on prices."],
-        photos: ["WEBSITE CONTENT", "Photos & gallery", "Replace the photos guests see across the website and manage the client gallery."],
+        photos: ["WEBSITE CONTENT", "Gallery", "Manage the gallery photos and their captions."],
         activity: ["OPERATIONAL OVERSIGHT", "Activity log", "Review recent changes made by the resort team."]
       },
       owner: {
@@ -1692,7 +1692,7 @@
         team: ["ORGANISATION", "People & access", "Control team structure, account status and privileged roles."],
         approvals: ["GOVERNANCE", "Access approvals", "Review and authorise new account requests across the organisation."],
         rates: ["COMMERCIAL STRATEGY", "Pricing & inventory", "Control seasonal pricing, add-on prices and accommodation settings."],
-        photos: ["BRAND & CONTENT", "Photos & gallery", "Control every photo on the guest website and the client gallery."],
+        photos: ["BRAND & CONTENT", "Gallery", "Manage the gallery photos and their captions."],
         activity: ["GOVERNANCE", "Audit trail", "Review the record of management and operational changes."]
       }
     };
@@ -1992,11 +1992,11 @@
      settings/img-* (uploaded, resized images). Public read,
      admin/owner write (covered by the existing settings rule).
      --------------------------------------------------------- */
-  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [] };
+  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [], over: {}, caps: {} };
   var IMG = {};
   function phNormalize(p) {
     p = p || {};
-    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [] };
+    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [], over: p.over || {}, caps: p.caps || {} };
   }
   function phResolve(ref) {
     if (!ref) return "";
@@ -2011,8 +2011,12 @@
   }
   function allGallery() {
     var extra = PH.extra.map(function (e) { return { id: e.id, ref: e.ref, category: e.category || "Residences", alt: e.alt || "Jumeirah Palms Resort", aspect: "landscape", builtIn: false }; });
+    var used = {};
     return extra.concat(GALLERY_DEFAULTS).map(function (g) {
-      return Object.assign({}, g, { category: PH.cats[g.id] || g.category, src: phResolve(g.ref), hidden: PH.hidden.indexOf(g.id) >= 0 });
+      var cap = PH.caps[g.id];
+      if (!cap) { cap = g.alt; for (var n = 2; used[cap.toLowerCase()]; n++) cap = g.alt + " " + n; }
+      used[cap.toLowerCase()] = 1;
+      return Object.assign({}, g, { alt: cap, category: PH.cats[g.id] || g.category, src: phResolve(g.ref), hidden: PH.hidden.indexOf(g.id) >= 0 });
     }).filter(function (g) { return !!g.src; });
   }
   function rebuildGallery() { GALLERY = allGallery().filter(function (g) { return !g.hidden; }); }
@@ -2029,6 +2033,7 @@
       a.images = list.length ? list : accDefaultImages(a).map(function (x) { return { ref: x.ref, src: phResolve(x.ref), alt: x.alt }; });
     });
     rebuildGallery();
+    if (typeof PhotoOver !== "undefined" && PhotoOver) PhotoOver.scan();
   }
   function phCanCloud() { return fbReady() && S.auth && S.auth.status === "in" && staffRank() >= 2; }
   var Photos = {
@@ -2073,6 +2078,7 @@
       });
     }
   };
+  var PhotoOver = null;
   Photos.loadLocal();
 
   function compressImage(file) {
@@ -2115,48 +2121,28 @@
   function slotLabel(slot) { var p = PHOTO_SLOTS.filter(function (x) { return x[0] === slot; })[0]; return p ? p[1] : slot; }
 
   function photosHtml() {
-    var slots = PHOTO_SLOTS.map(function (p) {
-      var changed = !!PH.slots[p[0]];
-      return '<figure class="ph-card"><div class="ph-thumb"><img src="' + esc(photoSrc(p[0])) + '" alt="' + esc(p[1]) + '" loading="lazy"></div>' +
-        '<figcaption><b>' + esc(p[1]) + '</b><span>' + (changed ? "Replaced" : "Original") + '</span></figcaption>' +
-        '<div class="ph-actions"><label class="ph-btn ph-btn-main" title="Upload a new photo">' + icon("upload") + '<span>Replace</span><input type="file" accept="image/*" data-photo-slot="' + p[0] + '" class="sr-only"></label>' +
-        '<button type="button" class="ph-btn" data-act="photo-link" data-id="' + p[0] + '" title="Use a photo link" aria-label="Use a photo link for ' + esc(p[1]) + '">' + icon("link") + '</button>' +
-        (changed ? '<button type="button" class="ph-btn" data-act="photo-reset" data-id="' + p[0] + '" title="Restore original" aria-label="Restore original ' + esc(p[1]) + ' photo">' + icon("reset") + '</button>' : '') + '</div></figure>';
-    }).join("");
-    var accs = ACCOMMODATIONS.map(function (a) {
-      var list = accImageRefs(a);
-      return '<div class="ph-acc"><div class="ph-acc-head"><h4>' + esc(a.name) + '</h4><div class="ph-acc-tools">' +
-        '<button type="button" class="ph-btn" data-act="acc-photo-link" data-acc="' + a.id + '">' + icon("link") + '<span>Add link</span></button>' +
-        (PH.acc[a.id] ? '<button type="button" class="ph-btn" data-act="acc-photo-reset" data-acc="' + a.id + '">' + icon("reset") + '<span>Restore</span></button>' : '') + '</div></div>' +
-        '<ul class="ph-strip">' + list.map(function (x, i) {
-          return '<li><img src="' + esc(phResolve(x.ref)) + '" alt="' + esc(x.alt) + '" loading="lazy">' + (i === 0 ? '<em>Cover</em>' : '') +
-            '<div class="ph-strip-tools">' +
-            (i > 0 ? '<button type="button" data-act="acc-photo-move" data-acc="' + a.id + '" data-i="' + i + '" data-d="-1" aria-label="Move earlier">' + icon("chevron-left") + '</button>' : '') +
-            (i < list.length - 1 ? '<button type="button" data-act="acc-photo-move" data-acc="' + a.id + '" data-i="' + i + '" data-d="1" aria-label="Move later">' + icon("chevron-right") + '</button>' : '') +
-            (list.length > 1 ? '<button type="button" data-act="acc-photo-del" data-acc="' + a.id + '" data-i="' + i + '" aria-label="Remove photo">' + icon("trash") + '</button>' : '') +
-            '</div></li>';
-        }).join("") +
-        '<li class="ph-add"><label>' + icon("plus") + '<span>Add photos</span><input type="file" accept="image/*" multiple data-acc-upload="' + a.id + '" class="sr-only"></label></li></ul></div>';
-    }).join("");
-    var gal = allGallery();
-    var galCards = gal.map(function (g) {
-      return '<div class="ph-gcard' + (g.hidden ? ' is-hidden' : '') + '"><img src="' + esc(g.src) + '" alt="' + esc(g.alt) + '" loading="lazy">' +
-        '<div class="ph-gtools"><select data-gal-cat="' + esc(g.id) + '" aria-label="Category">' + GALLERY_CATS.map(function (c) { return '<option' + (c === g.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("") + '</select>' +
-        '<button type="button" data-act="gal-toggle" data-id="' + esc(g.id) + '" title="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '" aria-label="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '">' + icon(g.hidden ? "eye-off" : "eye") + '</button>' +
-        (!g.builtIn ? '<button type="button" data-act="gal-del" data-id="' + esc(g.id) + '" title="Delete photo" aria-label="Delete photo">' + icon("trash") + '</button>' : '') + '</div></div>';
+    var gal = allGallery(), drafts = S.staff.capDraft || {};
+    var cards = gal.map(function (g) {
+      var id = esc(g.id), changed = !!PH.over[PhotoOver.keyOf(g.src)];
+      return '<div class="ph-gcard gal-edit' + (g.hidden ? ' is-hidden' : '') + '"><img src="' + esc(g.src) + '" alt="' + esc(g.alt) + '" loading="lazy">' +
+        '<div class="gal-edit-body"><label><span>Caption</span><input type="text" maxlength="140" data-cap-input="' + id + '" value="' + esc(drafts[g.id] != null ? drafts[g.id] : g.alt) + '"></label>' +
+        '<div class="gal-edit-row"><button type="button" class="ph-btn ph-btn-main" data-gal-cap-save="' + id + '">Save caption</button>' +
+        '<button type="button" class="ph-btn" data-gal-replace="' + id + '">Change photo</button>' +
+        '<button type="button" class="ph-btn" data-gal-replace-link="' + id + '">Use link</button>' +
+        (changed ? '<button type="button" class="ph-btn" data-gal-restore="' + id + '">Restore photo</button>' : '') + '</div>' +
+        '<div class="ph-gtools"><select data-gal-cat="' + id + '" aria-label="Category">' + GALLERY_CATS.map(function (c) { return '<option' + (c === g.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("") + '</select>' +
+        '<button type="button" data-act="gal-toggle" data-id="' + id + '" title="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '" aria-label="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '">' + icon(g.hidden ? "eye-off" : "eye") + '</button>' +
+        (!g.builtIn ? '<button type="button" data-act="gal-del" data-id="' + id + '" title="Delete photo" aria-label="Delete photo">' + icon("trash") + '</button>' : '') + '</div></div></div>';
     }).join("");
     var shown = gal.filter(function (g) { return !g.hidden; }).length;
     return '<div class="ph-admin">' +
       (S.staff.photoBusy ? '<p class="ph-busy" role="status">' + esc(S.staff.photoBusy) + '</p>' : '') +
-      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Website photos</h3><p class="small muted">The main photos used on the home page, page headers and sections. Uploads are resized automatically.</p></div><div class="ph-grid">' + slots + '</div></section>' +
-      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Accommodation photos</h3><p class="small muted">The first photo is the cover on each residence card.</p></div>' + accs + '</section>' +
-      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Client gallery</h3><p class="small muted">' + shown + ' of ' + gal.length + ' photos are visible to guests on the Gallery page.</p></div>' +
+      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Gallery</h3><p class="small muted">' + shown + ' of ' + gal.length + ' photos are visible to guests. Any other photo is changed on the website itself: the owner long-presses it on a phone or right-clicks it on a computer.</p></div>' +
       '<div class="ph-gal-bar"><label class="ph-field"><span>Add to</span><select id="ph-gal-cat">' + GALLERY_CATS.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join("") + '</select></label>' +
       '<label class="ph-btn ph-btn-main">' + icon("upload") + '<span>Upload photos</span><input type="file" accept="image/*" multiple data-gal-upload="1" class="sr-only"></label>' +
       '<button type="button" class="ph-btn" data-act="gal-link">' + icon("link") + '<span>Add by link</span></button></div>' +
-      '<div class="ph-ggrid">' + galCards + '</div></section></div>';
+      '<div class="ph-ggrid gal-edit-grid">' + cards + '</div></section></div>';
   }
-
   function photoAction(act, t) {
     var id = t.getAttribute("data-id"), accId = t.getAttribute("data-acc"), a = accId ? findAcc(accId) : null, url, list;
     phMark();
@@ -2293,7 +2279,7 @@
      8. SHELL: navigation, footer, modals
      --------------------------------------------------------- */
   var NAV_LINKS = [["/accommodations", "Accommodations"], ["/amenities", "Amenities & Dining"], ["/offers", "Offers & Long-Stay"], ["/location", "Location"], ["/contact", "Contact"]];
-  var MORE_LINKS = [["/dining", "Order food"], ["/track", "Track a request"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
+  var MORE_LINKS = [["/dining", "Order food"], ["/receipts", "My receipts"], ["/track", "Track a request"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
   var RADIAL_LINKS = [
     ["/accommodations", "Accommodations", "bed"],
     ["/amenities", "Amenities & Dining", "utensils"],
@@ -2339,7 +2325,7 @@
   function renderFooter() {
     if (isStaffRoute()) { footRoot.innerHTML = ""; return; }
     var cols = [
-      ["Stay", [["/accommodations", "Accommodations"], ["/offers", "Offers & Long-Stay"], ["/booking", "Reserve your stay"], ["/track", "Track a request"], ["/dining", "Order food"], ["/gallery", "Gallery"]]],
+      ["Stay", [["/accommodations", "Accommodations"], ["/offers", "Offers & Long-Stay"], ["/booking", "Reserve your stay"], ["/track", "Track a request"], ["/receipts", "My receipts"], ["/dining", "Order food"], ["/gallery", "Gallery"]]],
       ["Discover", [["/about", "About us"], ["/amenities", "Amenities & Dining"], ["/location", "Location"], ["/faq", "FAQ"]]],
       ["Information", [["/contact", "Contact"], ["/privacy", "Privacy policy"], ["/terms", "Terms & conditions"]]]
     ];
@@ -2479,7 +2465,7 @@
      --------------------------------------------------------- */
   var TITLES = {
     "/": SITE.defaultTitle, "/about": "About", "/accommodations": "Accommodations", "/amenities": "Amenities & Dining", "/offers": "Offers & Long-Stay", "/gallery": "Gallery",
-    "/location": "Location & Directions", "/contact": "Contact", "/faq": "Frequently Asked Questions", "/booking": "Reserve Your Stay", "/booking/summary": "Booking Request Summary", "/dining": "Dining & Orders", "/track": "Track Your Request", "/account": "Guest Account", "/team-access": "Request Team Access", "/staff": "Staff Portal", "/privacy": "Privacy Policy", "/terms": "Terms & Conditions"
+    "/location": "Location & Directions", "/contact": "Contact", "/faq": "Frequently Asked Questions", "/booking": "Reserve Your Stay", "/booking/summary": "Booking Request Summary", "/receipts": "My Receipts", "/dining": "Dining & Orders", "/track": "Track Your Request", "/account": "Guest Account", "/team-access": "Request Team Access", "/staff": "Staff Portal", "/privacy": "Privacy Policy", "/terms": "Terms & Conditions"
   };
   function parseRoute() {
     var h = (location.hash || "").replace(/^#/, "");
@@ -2495,7 +2481,7 @@
     if (p === "/team-access") return teamAccessPage();
     if (parts[0] === "staff" || parts[0] === "chef") return pStaff();
     if (parts[0] === "accommodations" && parts[1]) return pDetail(parts[1]);
-    var map = { "/dining": pDining, "/track": pTrack, "/about": pAbout, "/accommodations": pAccommodations, "/amenities": pAmenities, "/offers": pOffers, "/gallery": pGallery, "/location": pLocation, "/contact": pContact, "/faq": pFaq, "/booking": pBooking, "/booking/summary": pSummary, "/privacy": pPrivacy, "/terms": pTerms };
+    var map = { "/dining": pDining, "/receipts": pReceipts, "/track": pTrack, "/about": pAbout, "/accommodations": pAccommodations, "/amenities": pAmenities, "/offers": pOffers, "/gallery": pGallery, "/location": pLocation, "/contact": pContact, "/faq": pFaq, "/booking": pBooking, "/booking/summary": pSummary, "/privacy": pPrivacy, "/terms": pTerms };
     if (map[p]) return map[p]();
     return pageHeader({ title: "Page not found" }) + '<div class="container text-center section"><p class="muted">We could not find that page.</p><div class="mt-6">' + btn("Back home", { href: "#/" }) + "</div></div>";
   }
@@ -2547,7 +2533,7 @@
       if (S.rcpt.speak === route.parts[1].toUpperCase() && S.rcpt.booking && (rcptStatus() === "confirmed" || rcptStatus() === "completed")) { S.rcpt.speak = ""; speakNote(thankYouText(S.rcpt.booking)); }
     } else if (S.rcpt.speaking) { stopNote(); }
     var mb = document.getElementById("made-by");
-    if (!mb) { mb = document.createElement("p"); mb.id = "made-by"; mb.className = "made-by"; mb.innerHTML = 'Made by <b class="made-by-name">ℂɎβ⌬ЯᎶ</b>'; document.body.appendChild(mb); }
+    if (!mb) { mb = document.createElement("a"); mb.id = "made-by"; mb.className = "made-by"; mb.href = "mailto:sammy.001.10000@gmail.com"; mb.setAttribute("aria-label", "Made by Cyborg. Email the developer"); mb.innerHTML = 'Made by <b class="made-by-name">ℂɎβ⌬ЯᎶ</b>'; document.body.appendChild(mb); }
     document.body.classList.toggle("on-chef", !!$(".chef"));
   }
 
@@ -3284,7 +3270,7 @@
   }
   function orderCardHtml(o) {
     return '<article class="ord-card"><div class="stay-top"><div><b>Order ' + esc(shortId(o.id)) + "</b><small>" + esc(fmtStamp(o.createdAt)) + " · " + esc(o.location ? o.location.label : "") + '</small></div><span class="s-badge ord-' + esc(o.status) + '">' + esc(ORDER_STATUS[o.status] || o.status) + "</span></div>" +
-      orderTimeline(o) + '<ul class="ord-items">' + (o.items || []).map(function (i) { return "<li>" + i.qty + "× " + esc(i.name) + "</li>"; }).join("") + '</ul><p class="ord-total">' + kes(o.total) + (o.status === "new" ? ' <button type="button" class="ord-cancel-btn" data-act="order-cancel" data-id="' + esc(o.id) + '">Cancel order</button>' : "") + "</p></article>";
+      orderTimeline(o) + '<ul class="ord-items">' + (o.items || []).map(function (i) { return "<li>" + i.qty + "× " + esc(i.name) + "</li>"; }).join("") + '</ul><p class="ord-total">' + kes(o.total) + (o.status === "new" ? ' <button type="button" class="ord-cancel-btn" data-act="order-cancel" data-id="' + esc(o.id) + '">Cancel order</button>' : "") + '</p><button type="button" class="rc-print" data-print-food="' + esc(o.id) + '">Print receipt</button></article>';
   }
   function myOrdersInner() {
     var signed = !!S.auth.user && S.auth.status === "guest";
@@ -3322,6 +3308,7 @@
     Data.addOrder(order).then(function (res) {
       d.busy = false;
       if (!res.ok) { d.err = /permission-denied/.test(res.code) ? "The server refused this order (permission-denied). The resort needs to publish the latest firestore.rules in Firebase." : res.code === "timeout" ? "The server is taking too long to answer. Check My orders before trying again." : "We could not send your order (" + res.code + "). Please try again."; refreshDine(); return; }
+      rememberOrder(order);
       S.cart = {}; saveCart(); d.note = ""; d.sheet = false; toast("Order " + shortId(id) + " sent to the kitchen.");
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -3407,7 +3394,7 @@
   S.rcpt = { ref: "", booking: null, speak: "", speaking: false };
   function rememberBooking(b) {
     var all = readLocal("my-bookings", {}); if (!all || typeof all !== "object") all = {};
-    all[b.reference] = b; var keys = Object.keys(all); if (keys.length > 12) delete all[keys[0]];
+    all[b.reference] = b; var keys = Object.keys(all); if (keys.length > 60) delete all[keys[0]];
     writeLocal("my-bookings", all);
   }
   function loadReceiptBooking(ref) {
@@ -3579,6 +3566,293 @@
   window.addEventListener("hashchange", function () {
     $$(".jp-login-menu[open]").forEach(function (menu) { menu.removeAttribute("open"); });
   });
+
+
+  /* ---------------------------------------------------------
+     OWNER: change any photo from the website itself
+     --------------------------------------------------------- */
+  var PhotoOver = (function () {
+    var cache = {};
+    function canon(u) { return /^data:/.test(u) ? u : String(u).split(/[?#]/)[0].replace(/\/max\d+x\d+\//, "/max/"); }
+    function keyOf(u) {
+      if (cache[u]) return cache[u];
+      var t = canon(u), h = 5381, i = t.length;
+      while (i) h = (h * 33) ^ t.charCodeAt(--i);
+      return (cache[u] = "k" + (h >>> 0).toString(36) + "_" + t.length.toString(36));
+    }
+    function one(el) {
+      if (el.hasAttribute("data-noph")) return;
+      var ref, u;
+      if (el.hasAttribute("data-food")) {
+        ref = PH.over["food_" + el.getAttribute("data-food")]; u = ref && phResolve(ref);
+        if (u) {
+          if (el.__phCss && el.style.backgroundImage === el.__phCss && el.__phApplied === u) return;
+          if (el.style.backgroundImage !== el.__phCss) el.__phBg = el.style.backgroundImage;
+          el.style.backgroundImage = 'url("' + u.replace(/"/g, "%22") + '")';
+          el.__phCss = el.style.backgroundImage; el.__phApplied = u; el.classList.add("ph-has");
+        } else if (el.__phApplied) {
+          el.__phApplied = null; el.__phCss = null; el.style.backgroundImage = el.__phBg || ""; el.classList.remove("ph-has");
+        }
+        return;
+      }
+      var src = el.getAttribute("src"); if (!src || /^data:image\/svg/.test(src)) return;
+      var orig = (el.__phApplied && src === el.__phApplied) ? el.__phOrig : src;
+      ref = PH.over[keyOf(orig)]; u = ref && phResolve(ref);
+      if (u) {
+        el.__phOrig = orig; el.__phApplied = u;
+        if (src !== u) el.setAttribute("src", u);
+      } else if (el.__phApplied && src === el.__phApplied) {
+        el.__phApplied = null; el.setAttribute("src", orig);
+      }
+    }
+    function scan(root) {
+      root = root || document;
+      if (root.nodeType === 1 && root.matches("img, [data-food]")) one(root);
+      if (root.querySelectorAll) root.querySelectorAll("img, [data-food]").forEach(one);
+    }
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        if (r.type === "attributes") { if (r.target.matches("img, [data-food]")) one(r.target); }
+        else r.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n); });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "style"] });
+
+    function save(mutate, msg) {
+      if (!phCanCloud()) { toast("Sign in as the owner while online to change photos."); return Promise.resolve(); }
+      var f = window.JPFB;
+      return f.getPhotos().then(function (p) {
+        var next = phNormalize(p || PH);
+        return Promise.all(phFsIds(next).filter(function (id) { return !IMG[id]; }).map(function (id) {
+          return f.getImage(id).then(function (src) { if (src) IMG[id] = src; }).catch(function () { /* missing */ });
+        })).then(function () { PH = next; phMark(); mutate(); return phCommit(msg); });
+      }).catch(function (err) { toast("Could not save the photo (" + ((err && (err.code || err.message)) || "error") + ")."); });
+    }
+    function upload(key) {
+      var inp = document.createElement("input");
+      inp.type = "file"; inp.accept = "image/*"; inp.className = "own-file"; inp.style.display = "none";
+      inp.addEventListener("change", function () {
+        var file = inp.files && inp.files[0]; inp.remove();
+        if (!file) return;
+        if (!phCanCloud()) { toast("Sign in as the owner while online to change photos."); return; }
+        toast("Uploading photo…");
+        compressImage(file).then(Photos.storeImage).then(function (ref) {
+          return save(function () { PH.over[key] = ref; }, "changed a website photo");
+        }).catch(function (err) { toast("Could not upload the photo (" + ((err && (err.code || err.message)) || "error") + ")."); });
+      });
+      $$(".own-file").forEach(function (x) { x.remove(); });
+      document.body.appendChild(inp); inp.click();
+    }
+    function link(key) { var url = askImageLink(); if (url) save(function () { PH.over[key] = url; }, "changed a website photo"); }
+    function restore(key) { save(function () { delete PH.over[key]; }, "restored a website photo"); }
+
+    function ownerOn() { return !!S.auth && S.auth.status === "in" && staffRole() === "owner" && !isStaffRoute(); }
+    function visible(el) {
+      var o = 1;
+      for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+        var cs = getComputedStyle(n);
+        if (cs.display === "none") return false;
+        o *= parseFloat(cs.opacity);
+      }
+      return o > 0.05 && getComputedStyle(el).visibility !== "hidden";
+    }
+    function find(x, y, target) {
+      if (!target || !target.closest || target.closest("input, textarea, select, .bottom-nav, .header, .drawer, .own-sheet, #toasts, #book-notes, #made-by, #rcpt-fab")) return null;
+      var b = target.closest("button, .btn");
+      if (b && !b.querySelector("img")) return null;
+      var scope = target.closest("#lb-root, #modal-root");
+      var st = document.createElement("style"); st.textContent = "*{pointer-events:auto !important}";
+      document.head.appendChild(st);
+      var els = document.elementsFromPoint(x, y); st.remove();
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (scope && !scope.contains(el)) continue;
+        if (el.hasAttribute("data-food") && visible(el)) return el;
+        if (el.tagName !== "IMG" || el.closest(".logo")) continue;
+        var src = el.getAttribute("src") || "", r = el.getBoundingClientRect();
+        if (!src || /^data:image\/svg/.test(src) || r.width < 40 || r.height < 40 || !visible(el)) continue;
+        return el;
+      }
+      return null;
+    }
+    var sheet = null, openedAt = 0;
+    function close() { if (sheet) { sheet.remove(); sheet = null; } }
+    function open(el) {
+      close();
+      var food = el.hasAttribute("data-food"), key, preview;
+      if (food) { key = "food_" + el.getAttribute("data-food"); var m = /url\("(.+)"\)/.exec(el.style.backgroundImage); preview = m ? m[1] : ""; }
+      else { var src = el.getAttribute("src"); key = keyOf(el.__phApplied === src ? el.__phOrig : src); preview = src; }
+      openedAt = Date.now();
+      sheet = document.createElement("div"); sheet.className = "own-sheet";
+      sheet.innerHTML = '<div class="own-card" role="dialog" aria-modal="true" aria-label="Change photo">' + (preview ? '<img data-noph alt="">' : "") + "<h3>Change this photo</h3>" +
+        '<button type="button" class="main" data-own="upload">Choose from this device</button><button type="button" data-own="link">Use a photo link</button>' +
+        (PH.over[key] ? '<button type="button" data-own="restore">Restore the original</button>' : "") + '<button type="button" data-own="cancel">Cancel</button></div>';
+      if (preview) $("img", sheet).src = preview;
+      sheet.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (Date.now() - openedAt < 450) { e.preventDefault(); return; }
+        if (e.target === sheet) { close(); return; }
+        var t = e.target.closest("[data-own]"); if (!t) return;
+        var a = t.getAttribute("data-own"); close();
+        if (a === "upload") upload(key); else if (a === "link") link(key); else if (a === "restore") restore(key);
+      });
+      document.body.appendChild(sheet);
+    }
+    document.addEventListener("contextmenu", function (e) {
+      if (!ownerOn()) return;
+      if (sheet) { e.preventDefault(); return; }
+      var el = find(e.clientX, e.clientY, e.target); if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      if (touch) { clearTimeout(touch.timer); touch.fired = true; }
+      open(el);
+    }, true);
+    var touch = null;
+    document.addEventListener("touchstart", function (e) {
+      if (touch) { clearTimeout(touch.timer); touch = null; }
+      if (sheet || !ownerOn() || e.touches.length !== 1) return;
+      var p = e.touches[0], t = e.target, cur = { x: p.clientX, y: p.clientY, fired: false };
+      cur.timer = setTimeout(function () {
+        var el = find(cur.x, cur.y, t); if (!el) return;
+        cur.fired = true; if (navigator.vibrate) { try { navigator.vibrate(25); } catch (er) { /* ignore */ } }
+        open(el);
+      }, 550);
+      touch = cur;
+    }, { capture: true, passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!touch || touch.fired) return;
+      var p = e.touches[0];
+      if (Math.abs(p.clientX - touch.x) > 12 || Math.abs(p.clientY - touch.y) > 12) { clearTimeout(touch.timer); touch = null; }
+    }, { capture: true, passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!touch) return;
+      clearTimeout(touch.timer);
+      if (touch.fired) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); openedAt = Date.now() - 200; }
+      touch = null;
+    }, { capture: true, passive: false });
+    document.addEventListener("touchcancel", function () { if (touch) { clearTimeout(touch.timer); touch = null; } }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    window.addEventListener("hashchange", close);
+    var hinted = false;
+    setInterval(function () {
+      var on = ownerOn();
+      document.body.classList.toggle("owner-edit", on);
+      if (!on) close();
+      else if (!hinted) { hinted = true; toast(matchMedia("(pointer: coarse)").matches ? "Owner mode: long-press any photo to change it." : "Owner mode: right-click any photo to change it."); }
+    }, 700);
+
+    function galSrc(id) { var g = allGallery().filter(function (x) { return x.id === id; })[0]; return g ? g.src : ""; }
+    document.addEventListener("input", function (e) {
+      var id = e.target.getAttribute && e.target.getAttribute("data-cap-input");
+      if (id) { (S.staff.capDraft = S.staff.capDraft || {})[id] = e.target.value; }
+    });
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("[data-gal-cap-save], [data-gal-replace], [data-gal-replace-link], [data-gal-restore]");
+      if (!t || !isStaffRoute()) return;
+      if (staffRank() < 2) { toast("Photo controls are restricted to management."); return; }
+      var id;
+      if ((id = t.getAttribute("data-gal-cap-save"))) {
+        var inp = $$("[data-cap-input]").filter(function (x) { return x.getAttribute("data-cap-input") === id; })[0], v = inp ? inp.value.trim() : "";
+        save(function () { if (v) PH.caps[id] = v; else delete PH.caps[id]; }, "changed a gallery caption").then(function () { if (S.staff.capDraft) delete S.staff.capDraft[id]; render(); });
+      } else if ((id = t.getAttribute("data-gal-replace"))) upload(keyOf(galSrc(id)));
+      else if ((id = t.getAttribute("data-gal-replace-link"))) link(keyOf(galSrc(id)));
+      else if ((id = t.getAttribute("data-gal-restore"))) restore(keyOf(galSrc(id)));
+    });
+    scan();
+    return { scan: scan, keyOf: keyOf };
+  })();
+
+  /* ---------------------------------------------------------
+     MY RECEIPTS: rooms and food, printable any time later
+     --------------------------------------------------------- */
+  function rememberOrder(o) {
+    var all = readLocal("my-orders", {}) || {};
+    all[o.id] = o; writeLocal("my-orders", all);
+  }
+  function receiptRooms() {
+    var map = {}, local = readLocal("my-bookings", {}) || {}, last = readLocal("last-booking-request", null);
+    Object.keys(local).forEach(function (r) { map[r] = Object.assign({}, local[r]); });
+    if (last && last.reference && last.sent && !map[last.reference]) map[last.reference] = Object.assign({}, last);
+    (S.myStays || []).forEach(function (s) { map[s.reference] = Object.assign({}, s, map[s.reference] || {}, { status: s.status }); });
+    Object.keys(map).forEach(function (r) { var live = BookWatch.last[r]; if (live) map[r].status = live.status; });
+    return Object.keys(map).map(function (r) { return map[r]; }).sort(function (x, y) { return String(y.createdAt || "").localeCompare(String(x.createdAt || "")); });
+  }
+  function receiptOrders() {
+    var map = {}, local = readLocal("my-orders", {}) || {}, uid = S.auth.user && S.auth.user.uid;
+    Object.keys(local).forEach(function (id) { if (!uid || local[id].uid === uid) map[id] = local[id]; });
+    (S.myOrders || []).forEach(function (o) { map[o.id] = o; });
+    return Object.keys(map).map(function (id) { return map[id]; }).sort(function (x, y) { return String(y.createdAt || "").localeCompare(String(x.createdAt || "")); });
+  }
+  function receiptsInner() {
+    var rooms = receiptRooms(), orders = receiptOrders();
+    function card(title, lines, status, attr) {
+      return '<article class="rc-card"><div class="rc-info"><b>' + esc(title) + "</b>" + lines.filter(Boolean).map(function (l) { return "<small>" + esc(l) + "</small>"; }).join("") + '<span class="rc-status">' + esc(status) + '</span></div><button type="button" class="rc-print" ' + attr + ">Print receipt</button></article>";
+    }
+    return '<h2 class="serif">Room bookings</h2>' + (rooms.length ? rooms.map(function (b) {
+        var a = findAcc(b.accommodationId);
+        return card(a ? a.name : "Room booking", [b.reference, formatDate(b.checkIn) + " → " + formatDate(b.checkOut)], STATUS[b.status] || b.status || "Pending", 'data-print-room="' + esc(b.reference) + '"');
+      }).join("") : '<p class="small muted">Your room bookings will appear here.</p>') +
+      '<h2 class="serif">Food orders</h2>' + (orders.length ? orders.map(function (o) {
+        return card("Order " + shortId(o.id), [fmtStamp(o.createdAt), (o.items || []).map(function (i) { return i.qty + "× " + i.name; }).join(", "), kes(o.total)], ORDER_STATUS[o.status] || o.status, 'data-print-food="' + esc(o.id) + '"');
+      }).join("") : '<p class="small muted">Your food orders will appear here.</p>') +
+      (S.auth.user ? "" : '<p class="small muted rc-signin">Ordered from another device? <a href="#/account">Sign in</a> to see those receipts.</p>');
+  }
+  function pReceipts() {
+    return pageHeader({ eyebrow: "Receipts", title: "My receipts.", desc: "Print the receipt for any room you booked or food you ordered, whenever you need it." }) +
+      '<section class="section rc-wrap"><div class="container narrow-4"><div id="rc-list">' + receiptsInner() + "</div></div></section>";
+  }
+  function printSheet(title, rows, items, totalLabel, total, note) {
+    var old = document.getElementById("print-root"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "print-root";
+    d.innerHTML = '<div class="pr-doc"><header><h1>Jumeirah Palms &amp; Resort</h1><p>' + esc(SITE.address) + "</p><p>" + esc(SITE.phone) + " · " + esc(SITE.email) + "</p></header><h2>" + esc(title) + "</h2><table>" +
+      rows.filter(function (r) { return r[1]; }).map(function (r) { return "<tr><th>" + esc(r[0]) + "</th><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
+      (items.length ? '<table class="pr-items"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>' + items.map(function (i) { return "<tr><td>" + esc(i.name) + "</td><td>" + esc(i.qty) + "</td><td>" + kes(i.price) + "</td><td>" + kes(i.qty * i.price) + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
+      (total ? '<p class="pr-total"><span>' + esc(totalLabel) + "</span><b>" + esc(total) + "</b></p>" : "") + '<p class="pr-note">' + esc(note) + "</p></div>";
+    document.body.appendChild(d);
+    document.body.classList.add("jp-printing");
+    window.print();
+  }
+  window.addEventListener("afterprint", function () {
+    document.body.classList.remove("jp-printing");
+    var d = document.getElementById("print-root"); if (d) d.remove();
+  });
+  function printRoom(ref) {
+    var b = receiptRooms().filter(function (x) { return x.reference === ref; })[0]; if (!b) return;
+    var a = findAcc(b.accommodationId), g = b.guest || {}, st = b.status || "pending";
+    var title = st === "confirmed" || st === "completed" ? "Booking receipt" : st === "cancelled" ? "Cancelled booking" : "Booking request receipt";
+    printSheet(title, [["Reference", b.reference], ["Status", STATUS[st] || st], ["Guest", g.fullName], ["Email", g.email], ["Phone", g.phone], ["Accommodation", a ? a.name : b.accommodationId], ["Check-in", formatDate(b.checkIn)], ["Check-out", formatDate(b.checkOut)], ["Nights", String(nightsBetween(b.checkIn, b.checkOut))], ["Rooms", b.rooms ? String(b.rooms) : ""]],
+      [], "Estimated total", b.estimatedTotal ? kes(b.estimatedTotal) : "",
+      st === "pending" ? "This booking is awaiting confirmation by the resort. This document is not proof of payment." : st === "cancelled" ? "This booking was cancelled." : "Thank you for staying with us. Payments are confirmed separately by the reservations team.");
+  }
+  function printFood(id) {
+    var o = receiptOrders().filter(function (x) { return x.id === id; })[0]; if (!o) return;
+    printSheet(o.status === "cancelled" ? "Cancelled food order" : "Food order receipt", [["Order", o.id], ["Date", fmtStamp(o.createdAt)], ["Status", ORDER_STATUS[o.status] || o.status], ["Guest", o.guest && o.guest.name], ["Delivered to", o.location && o.location.label], ["Note", o.note]],
+      o.items || [], "Total", kes(o.total), "Thank you for dining with Jumeirah Palms & Resort.");
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-print-room], [data-print-food]"); if (!t) return;
+    e.preventDefault();
+    if (t.hasAttribute("data-print-room")) printRoom(t.getAttribute("data-print-room")); else printFood(t.getAttribute("data-print-food"));
+  });
+  var rcSig = "", rcFetched = {};
+  setInterval(function () {
+    if (!app) return;
+    var rooms = receiptRooms(), orders = receiptOrders();
+    (S.myOrders || []).forEach(function (o) { var l = (readLocal("my-orders", {}) || {})[o.id]; if (!l || l.status !== o.status) rememberOrder(o); });
+    var f = window.JPFB;
+    if (S.auth.user && fbReady() && f.getBooking) rooms.forEach(function (b) {
+      if (b.guest || rcFetched[b.reference]) return;
+      rcFetched[b.reference] = 1;
+      f.getBooking(b.reference).then(function (full) { if (full) rememberBooking(full); }).catch(function () { /* not theirs */ });
+    });
+    var fab = document.getElementById("rcpt-fab"), show = (rooms.length || orders.length) && !isStaffRoute() && !/^(receipts|receipt|dining|staff|chef)$/.test(route.parts[0] || "");
+    if (show && !fab) {
+      fab = document.createElement("a"); fab.id = "rcpt-fab"; fab.href = "#/receipts";
+      fab.innerHTML = icon("receipt") + "<span>My receipts</span>"; document.body.appendChild(fab);
+    } else if (!show && fab) fab.remove();
+    if (route.path === "/receipts") {
+      var html = receiptsInner(), el = document.getElementById("rc-list");
+      if (el && html !== rcSig) { rcSig = html; el.innerHTML = html; }
+    }
+  }, 1200);
 
   /* ---------------------------------------------------------
      12. BOOT
