@@ -13,7 +13,7 @@
           messagingSenderId: "950198022336",
           appId: "1:950198022336:web:15ea86e7014196f042bd25"
         };
-        var app = A.initializeApp(firebaseConfig), auth = Au.getAuth(app), db = F.getFirestore(app);
+        var app = A.initializeApp(firebaseConfig), auth = Au.getAuth(app), db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         // Privileged account provisioning is performed by a callable Cloud Function,
         // never by creating Auth users from the browser.
         var functions = CF.getFunctions(app, "us-central1");
@@ -97,7 +97,7 @@
           subscribeStay: function (ref, cb, err) { return F.onSnapshot(F.doc(db, "stays", ref), function (s) { cb(s.exists() ? Object.assign({ reference: s.id }, s.data()) : null); }, err); },
           subscribeMyStays: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "stays"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },
           getOccupiedStays: async function () { var s = await F.getDocs(F.query(F.collection(db, "stays"), F.where("status", "==", "confirmed"), F.limit(300))); return list(s); },
-          createOrder: function (o) { return F.setDoc(F.doc(db, "orders", o.id), o); },
+          createOrder: async function (o) { if (auth.currentUser) await auth.currentUser.getIdToken(); return F.setDoc(F.doc(db, "orders", o.id), JSON.parse(JSON.stringify(o))); },
           updateOrder: function (id, patch) { return F.updateDoc(F.doc(db, "orders", id), patch); },
           subscribeOrders: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"), F.limit(300)), function (s) { cb(list(s)); }, err); },
           subscribeMyOrders: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },

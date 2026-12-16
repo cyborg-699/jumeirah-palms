@@ -23,7 +23,7 @@
 
   var MAPS = {
     apiKey: "", // not needed: the map uses a Google Maps embed
-    verifiedCoordinates: { lat: -4.0300167706332255, lng: 39.71921557423991 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
+    verifiedCoordinates: { lat: -4.030114, lng: 39.719318 }, // e.g. { lat: -4.0, lng: 39.7 } once management verifies the exact pin
     placeId: "",
     propertyQuery: "Jumeirah Palms Resort, Mount Kenya Road, Nyali, Mombasa, Kenya",
     defaultZoom: 16.5,
@@ -252,7 +252,7 @@
 
   var GALLERY_CATS = ["Residences", "Resort & pool", "Ocean views", "Penthouse", "Dining"];
   /* Add your own photos here: ["https://…/photo.jpg", "Residences", "Caption"] (categories: Residences, Resort & pool, Ocean views, Penthouse, Dining) */
-  var EXTRA_GALLERY = [];
+  var EXTRA_GALLERY = ["7e8c1ff5", "784596ba", "959c37e2", "bb5fc79f", "9c4b45d4"].map(function (h) { return ["https://media.vrbo.com/lodging/113000000/112100000/112096100/112096079/" + h + ".jpg?impolicy=resizecrop&rw=3840&ra=fit", "Residences", "Jumeirah Palms Resort"]; });
   var GALLERY_DEFAULTS = [
     ["t21", "Resort & pool", "Pool deck facing the Indian Ocean"], ["t46", "Resort & pool", "Pool and sun loungers"],
     ["t1b", "Ocean views", "Balcony with an ocean outlook"], ["b630469837", "Resort & pool", "The resort, Nyali"],
@@ -501,7 +501,8 @@
     return l.join("\n");
   }
   function mapDest() { var c = MAPS.verifiedCoordinates; return c ? c.lat + "," + c.lng : MAPS.propertyQuery; }
-  function exploreUrl() {
+  function exploreUrl() { return "https://maps.app.goo.gl/URwcWBNy9n3d54aJ6"; }
+  function exploreUrlOld() {
     var b = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapDest());
     return MAPS.placeId ? b + "&query_place_id=" + encodeURIComponent(MAPS.placeId) : b;
   }
@@ -560,7 +561,7 @@
       listEnquiries: function () { return cloudOn ? cache.e : readLocal("enquiries", []); },
       listOrders: function () { return cloudOn ? cache.o : readLocal("orders", []); },
       addOrder: function (o) {
-        if (fbReady() && window.JPFB.createOrder) return withTimeout(window.JPFB.createOrder(o), 10000).then(function () { return { ok: true }; }).catch(function () { return { ok: false }; });
+        if (fbReady() && window.JPFB.createOrder) return withTimeout(window.JPFB.createOrder(o), 10000).then(function () { return { ok: true }; }).catch(function (e) { console.error("Order failed", e); return { ok: false, code: (e && (e.code || e.message)) || "unknown" }; });
         localAdd("orders", o); return Promise.resolve({ ok: true });
       },
       updateOrder: function (id, patch) {
@@ -777,9 +778,12 @@
   }
 
   function pHome() {
-    return heroHtml() + searchHtml() + introHtml() + featuredHtml() + amenPreviewHtml() + holidayPackagesHtml() + stayPlanningHtml() + coastalGuideHtml() + officialJumeirahReferenceHtml() + offersPreviewHtml() + testimonialsHtml() + locPreviewHtml() + finalCta();
+    return heroHtml() + searchHtml() + homeFoodHtml() + introHtml() + featuredHtml() + amenPreviewHtml() + holidayPackagesHtml() + stayPlanningHtml() + coastalGuideHtml() + officialJumeirahReferenceHtml() + offersPreviewHtml() + testimonialsHtml() + locPreviewHtml() + finalCta();
   }
 
+  function homeFoodHtml() {
+    return '<section class="home-food"><div class="container"><div class="home-food-card"><div class="home-food-imgs">' + ["m2", "g3", "l1"].map(function (id) { return '<span class="jd-img" data-food="' + id + '"' + foodStyle(id) + ">" + icon("utensils") + "</span>"; }).join("") + '</div><div class="home-food-copy"><p class="eyebrow">Dining</p><h2 class="serif">Hungry? Order to your residence.</h2><p>Coastal dishes, grills and fresh juices, sent straight to our kitchen.</p>' + btn("Order food", { href: "#/dining" }) + "</div></div></div></section>";
+  }
   function homeReviewTicker() {
     var rating = Math.max(0, Math.min(5, Number(S.guest.rating) || 0));
     var signedIn = !!S.auth.user && S.auth.status === "guest";
@@ -1020,6 +1024,9 @@
       '<div class="jp-gal-cta"><p>Seen a residence you like?</p>' + btn("Plan your stay", { act: "book" }) + '</div>' +
       '</div></section>';
   }
+  function hiRes(u) {
+    return String(u).replace(/([?&]w=)1400/, "$13840").replace(/im_w=1200/, "im_w=2560").replace("/max1024x768/", "/max1920x1080/");
+  }
   function lbPad(n) { return (n < 10 ? "0" : "") + n; }
   function lbTitle(c) { var w = String(c).split(" "); return "<span>" + esc(w[0]) + "</span>" + (w.length > 1 ? " <em>" + esc(w.slice(1).join(" ")) + "</em>" : ""); }
   function lightboxHtml() {
@@ -1030,7 +1037,7 @@
       return '<button type="button" class="lb2-thumb' + (i === S.lb ? " on" : "") + '" data-act="lb-go" data-i="' + i + '" aria-label="Photo ' + (i + 1) + ": " + esc(x.alt) + '"' + (i === S.lb ? ' aria-current="true"' : "") + '><img src="' + esc(x.src) + '" alt="" loading="lazy" decoding="async"></button>';
     }).join("");
     return '<div class="lb2 on-dark" role="dialog" aria-modal="true" aria-label="Photo viewer"><div class="lb2-panel">' +
-      '<img class="lb2-bg" src="' + esc(g.src) + '" alt="' + esc(g.alt) + '">' +
+      '<img class="lb2-bg" src="' + esc(hiRes(g.src)) + '" onerror="this.onerror=null;this.src=this.dataset.lo" data-lo="' + esc(g.src) + '" alt="' + esc(g.alt) + '">' +
       '<div class="lb2-shade"></div>' +
       '<p class="lb2-brand">Jumeirah <em>Palms</em></p>' +
       '<div class="lb2-tools">' + (canFs ? '<button type="button" data-act="lb-full" aria-label="Toggle full screen">' + icon("maximize") + "</button>" : "") + '<button type="button" class="lb2-close" data-act="lb-close" aria-label="Close viewer">' + icon("x") + "</button></div>" +
@@ -1175,8 +1182,8 @@
     var rows = [["Accommodation", a ? a.name : bk.accommodationId], ["Check-in", formatDate(bk.checkIn)], ["Check-out", formatDate(bk.checkOut)], ["Nights", String(n)],
       ["Guests", bk.adults + " adult" + (bk.adults > 1 ? "s" : "") + ", " + bk.children + " child" + (bk.children === 1 ? "" : "ren")], ["Rooms", String(bk.rooms)], ["Guest", bk.guest.fullName], ["Email", bk.guest.email], ["Phone", bk.guest.phone], ["WhatsApp", bk.guest.whatsapp || "Same as phone"], ["Country", bk.guest.country]];
     var msg = bookingWaMessage({ accName: a && a.name, checkIn: bk.checkIn, checkOut: bk.checkOut, adults: bk.adults, children: bk.children, price: fmt(bk.estimatedTotal), reference: bk.reference });
-    return head + '<section class="section" style="padding:64px 0"><div class="container narrow-4"><div role="alert" class="demo-banner' + (bk.sent ? " ok" : "") + '">' + icon(bk.sent ? "check-circle" : "alert") + '<div><p class="t">' + (bk.sent ? "REQUEST RECEIVED — NOT YET CONFIRMED." : bk.mode === "cloud" ? "REQUEST NOT DELIVERED." : "NOT SENT.") + '</p><p class="d">' + (bk.sent ? "Our reservations team has your request and will confirm availability and payment details by email or WhatsApp. Availability is not guaranteed until you receive our confirmation. No payment has been taken." : "We could not reach our system, so this request was only kept in your browser and <strong>has not been received</strong> by Jumeirah Palms &amp; Resort. Please send it to the team with the WhatsApp button below.") + '</p></div></div>' +
-      '<div class="panel mt-8" style="padding:28px"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow">Reference</p><p class="serif" style="font-size:2.25rem">' + esc(bk.reference) + '</p></div><div style="text-align:right"><p class="eyebrow">Request status</p><p class="small" style="font-weight:600;text-transform:uppercase;letter-spacing:.1em">' + (bk.sent ? "Received · awaiting confirmation" : "Not submitted") + '</p></div></div>' +
+    return head + '<section class="section" style="padding:64px 0"><div class="container narrow-4">' + '<div role="alert"' + (bk.sent ? " hidden" : "") + ' class="demo-banner' + (bk.sent ? " ok" : "") + '">' + icon(bk.sent ? "check-circle" : "alert") + '<div><p class="t">' + (bk.sent ? "REQUEST RECEIVED — NOT YET CONFIRMED." : bk.mode === "cloud" ? "REQUEST NOT DELIVERED." : "NOT SENT.") + '</p><p class="d">' + (bk.sent ? "Our reservations team has your request and will confirm availability and payment details by email or WhatsApp. Availability is not guaranteed until you receive our confirmation. No payment has been taken." : "We could not reach our system, so this request was only kept in your browser and <strong>has not been received</strong> by Jumeirah Palms &amp; Resort. Please send it to the team with the WhatsApp button below.") + '</p></div></div>' +
+      '<div class="panel mt-8" style="padding:28px"><div class="flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow">Reference</p><p class="serif" style="font-size:2.25rem">' + esc(bk.reference) + '</p></div><div style="text-align:right"><p class="eyebrow">Request status</p><p id="sum-status" class="small" style="font-weight:600;text-transform:uppercase;letter-spacing:.1em">' + (bk.sent ? "Received · awaiting confirmation" : "Not submitted") + '</p></div></div>' +
       '<dl class="kv mt-8">' + rows.map(function (r) { return '<div><dt class="eyebrow">' + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + '</dl><p class="mt-8" style="border-top:1px solid rgba(22,22,22,.1);padding-top:24px"><span class="eyebrow" style="display:block">Estimated price</span><span class="big-price" style="font-size:3rem">' + fmt(bk.estimatedTotal) + '</span> <span class="xs muted">estimate, not a confirmed price</span></p>' +
       '<div class="flex flex-wrap gap-3 mt-8">' + btn("Send WhatsApp enquiry", { href: waUrl(msg), ext: true }) + btn("Back to accommodations", { v: "outline", href: "#/accommodations", act: "reset-draft" }) + btn("Print", { v: "ghost", act: "print" }) + "</div></div></div></section>";
   }
@@ -1189,12 +1196,18 @@
   var cloudInit = false;
   S.auth = { status: "loading", user: null, profile: null, err: null, busy: false };
   function roundOwner() {
-    if (!isStaffRoute() || staffRole() !== "owner") return;
-    $$("div:not([data-rd]),section:not([data-rd]),article:not([data-rd]),aside:not([data-rd]),header:not([data-rd]),nav:not([data-rd]),table:not([data-rd]),input:not([data-rd]),select:not([data-rd]),textarea:not([data-rd]),button:not([data-rd])").forEach(function (e) {
+    if (!isStaffRoute() || !staffRole()) return;
+    $$("div:not([data-rd]),section:not([data-rd]),article:not([data-rd]),aside:not([data-rd]),table:not([data-rd]),input:not([data-rd]),select:not([data-rd]),textarea:not([data-rd]),button:not([data-rd])").forEach(function (e) {
+      if (!e.closest(".staff, .modal")) return;
       e.setAttribute("data-rd", "");
       var cs = getComputedStyle(e), r = cs.borderTopLeftRadius;
-      if (r.indexOf("%") > -1) return;
-      if (["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"].some(function (k) { return parseFloat(cs[k]) < 14; })) { e.style.setProperty("border-radius", "16px", "important"); if (e.tagName === "TABLE") { e.style.borderCollapse = "separate"; e.style.borderSpacing = "0"; e.style.overflow = "hidden"; } }
+      var boxed = (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent") || parseFloat(cs.borderTopWidth) > 0;
+      if (!boxed || r.indexOf("%") > -1 || e.matches(".staff, .chef, .s-shell, .s-top, .s-side, .chef-top, input[type=checkbox], input[type=radio]")) return;
+      if (parseFloat(r) < 14) e.style.setProperty("border-radius", "16px", "important");
+      if (e.matches("div,section,article,aside") && e.clientHeight > 44 && e.textContent.trim() && parseFloat(cs.paddingLeft) < 12 && !e.querySelector("img,table")) {
+        e.style.setProperty("padding-left", "16px", "important"); e.style.setProperty("padding-right", "16px", "important");
+      }
+      if (e.tagName === "TABLE") { e.style.borderCollapse = "separate"; e.style.borderSpacing = "0"; e.style.overflow = "hidden"; }
     });
   }
   var roundQueued = false;
@@ -1211,8 +1224,8 @@
   var ENQ_STATUS = { "new": "New", replied: "Replied", closed: "Closed" };
   var ROLE_LABEL = { staff: "Staff / worker", chef: "Chef / kitchen", admin: "Admin", owner: "Owner" };
   var STAFF_TABS = [
-    ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["enquiries", "Guest enquiries", "mail", 1], ["kitchen", "Kitchen orders", "utensils", 1],
-    ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2], ["rates", "Rates & prices", "sliders", 2], ["photos", "Photos & gallery", "images", 2]
+    ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["enquiries", "Guest enquiries", "mail", 1], ["kitchen", "Kitchen orders", "utensils", 1, true],
+    ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2, true], ["activity", "Activity log", "clipboard-list", 2, true], ["insights", "Analytics", "layout", 3, true], ["rates", "Rates & prices", "sliders", 2], ["photos", "Photos & gallery", "images", 2]
   ];
   var PAY_METHODS = ["M-Pesa", "Cash", "Card", "Bank transfer", "Other"];
 
@@ -1448,7 +1461,7 @@
     return '<div class="s-stats s-stats-6 management-stats">' + stats.map(function (x) { return '<div class="s-stat"><p class="eyebrow">' + x[0] + '</p><p class="n">' + x[1] + '</p></div>'; }).join("") + '</div>' +
       '<div class="s-grid-2 mt-6"><section class="s-panel"><p class="eyebrow">RESERVATIONS</p><h3>Awaiting confirmation</h3>' + miniList(pending.slice().reverse(), "Nothing waiting for review.") + '</section>' +
       '<section class="s-panel"><p class="eyebrow">DAILY OPERATIONS</p><h3>Arrivals & departures</h3>' + miniList(arrivals.concat(departures).slice(0, 6), "No arrivals or departures scheduled today.") + '</section></div>' +
-      '<div class="management-shortcuts mt-6"><button type="button" data-act="staff-tab" data-id="team"><span>' + icon("users") + '</span><b>Team access</b><small>Manage staff accounts and permissions</small></button><button type="button" data-act="staff-tab" data-id="rates"><span>' + icon("sliders-horizontal") + '</span><b>Rates & availability</b><small>Review accommodation pricing</small></button><button type="button" data-act="staff-tab" data-id="activity"><span>' + icon("clipboard-list") + '</span><b>Activity log</b><small>Review operational changes</small></button></div>';
+      '<div class="management-shortcuts mt-6"><button type="button" data-act="staff-tab" data-id="team"><span>' + icon("users") + '</span><b>Team access</b><small>Manage staff accounts and permissions</small></button><button type="button" data-act="staff-tab" data-id="rates"><span>' + icon("sliders-horizontal") + '</span><b>Rates & availability</b><small>Review accommodation pricing</small></button><button type="button" data-act="staff-tab" data-id="activity"><span>' + icon("clipboard-list") + '</span><b>Activity log</b><small>Review operational changes</small></button><button type="button" data-act="staff-tab" data-id="kitchen"><span>' + icon("utensils") + '</span><b>Kitchen orders</b><small>Follow food orders live</small></button></div>';
   }
   function ownerBoardHtml() {
     var bs = Data.listBookings(), es = Data.listEnquiries(), today = todayISO();
@@ -1466,7 +1479,7 @@
       '<div class="owner-board-grid mt-6"><section class="s-panel owner-panel"><div class="owner-panel-head"><div><p class="eyebrow">REVENUE & COLLECTIONS</p><h3>Financial position</h3></div><button type="button" class="owner-link" data-act="staff-tab" data-id="insights">Full analytics →</button></div><div class="owner-finance-lines"><div><span>Confirmed booking value (estimate)</span><b>' + kes(confirmedValue) + '</b></div><div><span>Payments recorded by the team</span><b>' + kes(collected) + '</b></div><div><span>Estimated remaining balance</span><b>' + kes(balance) + '</b></div></div><p class="owner-footnote">Booking values are website estimates, not audited accounting revenue. Reconcile payments against the resort’s financial records.</p></section>' +
       '<section class="s-panel owner-panel"><div class="owner-panel-head"><div><p class="eyebrow">MANAGEMENT PRIORITIES</p><h3>Reservations needing attention</h3></div><button type="button" class="owner-link" data-act="staff-tab" data-id="reservations">Review queue →</button></div>' + miniList(pending.slice().reverse(), "No pending requests at the moment.") + '</section></div>' +
       '<div class="s-grid-2 mt-6"><section class="s-panel owner-panel"><p class="eyebrow">PROPERTY OPERATIONS</p><h3>Arrivals today</h3>' + miniList(arrivals, "No confirmed arrivals today.") + '</section>' +
-      '<section class="s-panel owner-panel"><p class="eyebrow">OWNER CONTROLS</p><h3>Business administration</h3><div class="owner-control-list"><button data-act="staff-tab" data-id="team"><span>' + icon("users") + '</span>People & access <i>→</i></button><button data-act="staff-tab" data-id="rates"><span>' + icon("sliders-horizontal") + '</span>Pricing & inventory <i>→</i></button><button data-act="staff-tab" data-id="activity"><span>' + icon("clipboard-list") + '</span>Audit trail <i>→</i></button></div></section></div>';
+      '<section class="s-panel owner-panel"><p class="eyebrow">OWNER CONTROLS</p><h3>Business administration</h3><div class="owner-control-list"><button data-act="staff-tab" data-id="team"><span>' + icon("users") + '</span>People & access <i>→</i></button><button data-act="staff-tab" data-id="rates"><span>' + icon("sliders-horizontal") + '</span>Pricing & inventory <i>→</i></button><button data-act="staff-tab" data-id="activity"><span>' + icon("clipboard-list") + '</span>Audit trail <i>→</i></button><button data-act="staff-tab" data-id="kitchen"><span>' + icon("utensils") + '</span>Kitchen orders <i>→</i></button></div></section></div>';
   }
 
   /* ---- calendar ---- */
@@ -1715,7 +1728,7 @@
     if (!tabs.some(function (t) { return t[0] === st.tab; })) st.tab = "dashboard";
     var pending = bs.filter(function (b) { return b.status === "pending"; }).length;
     var newEnq = es.filter(function (x) { return x.status === "new"; }).length;
-    var counts = { kitchen: Data.listOrders().filter(function (o) { return o.status === "new"; }).length, reservations: pending, enquiries: newEnq, approvals: Data.listTeamRequests().filter(function (r) { return r.status === "pending"; }).length };
+    var counts = { kitchen: Data.listOrders().filter(function (o) { return o.status === "new"; }).length, reservations: pending, enquiries: newEnq, team: Data.listTeamRequests().filter(function (r) { return r.status === "pending"; }).length };
     var body = "";
     if (st.tab === "dashboard") body = role === "owner" ? ownerBoardHtml() : (role === "admin" ? managementDashboardHtml() : operationsDashboardHtml());
     else if (st.tab === "reservations") body = listTools([["all", "All"], ["pending", "Pending"], ["confirmed", "Confirmed"], ["completed", "Completed"], ["cancelled", "Cancelled"]]);
@@ -1724,7 +1737,7 @@
     else if (st.tab === "kitchen") body = kitchenBoardHtml();
     else if (st.tab === "calendar") body = calendarHtml();
     else if (st.tab === "insights" && role === "owner") body = insightsHtml();
-    else if (st.tab === "team" && rank >= 2) body = teamHtml();
+    else if (st.tab === "team" && rank >= 2) body = approvalsHtml() + '<div class="mt-6">' + teamHtml() + "</div>";
     else if (st.tab === "approvals" && rank >= 2) body = approvalsHtml();
     else if (st.tab === "rates" && rank >= 2) body = ratesHtml();
     else if (st.tab === "photos" && rank >= 2) body = photosHtml();
@@ -1736,7 +1749,7 @@
     var portalLabel = role === "owner" ? "Executive board" : role === "admin" ? "Management console" : "Operations desk";
     var portalClass = role === "owner" ? "staff-portal--executive" : role === "admin" ? "staff-portal--management" : "staff-portal--operations";
     var nav = '<button type="button" class="portal-nav-toggle" data-act="portal-nav-toggle" aria-label="' + (st.navExpanded ? 'Collapse navigation' : 'Expand navigation') + '" title="' + (st.navExpanded ? 'Collapse navigation' : 'Expand navigation') + '" aria-expanded="' + !!st.navExpanded + '">' + icon(st.navExpanded ? "chevron-left" : "chevron-right") + '</button>' +
-      tabs.map(function (t) {
+      tabs.filter(function (t) { return !t[4]; }).map(function (t) {
         var label = portalNavLabel(t[0], role);
         return '<button type="button" data-act="staff-tab" data-id="' + t[0] + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"' + (st.tab === t[0] ? ' aria-current="page"' : "") + '>' + icon(t[2]) + '<span class="portal-nav-label">' + esc(label) + '</span>' + (counts[t[0]] ? '<em aria-label="' + counts[t[0]] + ' pending">' + counts[t[0]] + '</em>' : '') + '</button>';
       }).join("") + (rank >= 2 ? '<hr><button type="button" data-act="staff-export" aria-label="Export bookings" title="Export bookings">' + icon("receipt") + '<span class="portal-nav-label">Export bookings</span></button>' : '');
@@ -2380,6 +2393,7 @@
       }
     }
     if (m && m.type === "staffBooking") html = staffBookingModal(m);
+    if (m && m.type === "stat") html = statModal(m);
     var wasOpen = !!modalRoot.firstChild;
     modalRoot.innerHTML = html;
     document.body.style.overflow = (html || S.lb !== null || S.menu) ? "hidden" : "";
@@ -2390,6 +2404,59 @@
     if (!html && wasOpen && lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) { /* ignore */ } }
   }
   function openModal(m) { S.modal = m; renderModal(); }
+  function statKind(label) {
+    var t = String(label || "").toLowerCase();
+    var map = [["payments recorded", "payments"], ["booking value", "value"], ["balance", "balance"], ["awaiting", "pending"], ["arrivals today", "arrivals"], ["departures today", "departures"], ["active stays today", "inhouse"], ["guests in house", "inhouse"], ["in-house", "inhouse"], ["new enquiries", "enquiries"], ["new guest messages", "enquiries"], ["active reservations", "active"]];
+    for (var i = 0; i < map.length; i++) if (t.indexOf(map[i][0]) > -1) return map[i][1];
+    return "";
+  }
+  function statModal(m) {
+    var bs = Data.listBookings(), today = todayISO(), rows = [], k = m.kind;
+    var ok = function (b) { return b.status === "confirmed" || b.status === "completed"; };
+    var row = function (title, lines, right, ref) {
+      return '<li class="stat-row"><div><b>' + esc(title) + "</b>" + lines.filter(Boolean).map(function (l) { return "<small>" + esc(l) + "</small>"; }).join("") + '</div><div class="stat-row-r">' + (right ? "<span>" + esc(right) + "</span>" : "") + (ref ? '<button type="button" data-act="staff-open" data-id="' + esc(ref) + '">Open</button>' : "") + "</div></li>";
+    };
+    if (k === "payments") {
+      var ps = [];
+      bs.forEach(function (b) { (b.payments || []).forEach(function (p) { ps.push({ b: b, p: p }); }); });
+      ps.sort(function (x, y) { return String(y.p.at).localeCompare(String(x.p.at)); });
+      rows = ps.map(function (x) { return row((x.b.guest && x.b.guest.fullName) || "Guest", ["Booking " + x.b.reference, fmtStamp(x.p.at) + " \u00b7 " + (x.p.method || "Payment") + (x.p.ref ? " \u00b7 " + x.p.ref : ""), "Recorded by " + (x.p.by || "unknown")], kes(x.p.amount), x.b.reference); });
+    } else if (k === "enquiries") {
+      rows = Data.listEnquiries().filter(function (x) { return x.status === "new"; }).map(function (x) { return row(x.name || "Guest", [x.type || "General enquiry", x.email, x.phone, x.message, fmtStamp(x.createdAt)], "", ""); });
+    } else {
+      var f = {
+        value: ok, balance: function (b) { return ok(b) && balanceOf(b) > 0; },
+        pending: function (b) { return b.status === "pending"; },
+        active: function (b) { return b.status !== "cancelled"; },
+        arrivals: function (b) { return b.status === "confirmed" && b.checkIn === today; },
+        departures: function (b) { return ok(b) && b.checkOut === today; },
+        inhouse: function (b) { return b.status === "confirmed" && b.checkIn <= today && b.checkOut > today; }
+      }[k];
+      rows = bs.filter(f).map(function (b) {
+        var a = findAcc(b.accommodationId), g = b.guest || {};
+        return row(g.fullName || "Guest", [b.reference + (a ? " \u00b7 " + a.name : ""), formatDate(b.checkIn) + " \u2192 " + formatDate(b.checkOut), g.phone, "Paid " + kes(paidOf(b)) + " \u00b7 " + (STATUS[b.status] || b.status)], k === "balance" ? kes(balanceOf(b)) : kes(b.estimatedTotal || 0), b.reference);
+      });
+    }
+    return '<div class="modal-wrap stat-wrap" data-stat-close><div class="modal stat-modal" role="dialog" aria-modal="true" aria-label="' + esc(m.title) + '"><header><h3>' + esc(m.title) + '</h3><button type="button" data-stat-close aria-label="Close">' + icon("x") + "</button></header>" +
+      (rows.length ? "<ul>" + rows.join("") + "</ul>" : '<p class="stat-empty">Nothing here yet.</p>') + "</div></div>";
+  }
+  var STAT_SEL = ".owner-kpi, .ops-stat, .management-stats .s-stat, .owner-finance-lines > div";
+  function statOpen(e) {
+    if (!isStaffRoute() || !e.target.closest) return;
+    if (S.modal && S.modal.type === "stat" && e.target.hasAttribute && (e.target.hasAttribute("data-stat-close") || e.target.closest("button[data-stat-close]"))) { closeModal(); return; }
+    var c = e.target.closest(STAT_SEL); if (!c) return;
+    var l = $("p, span:not(.ops-stat-icon)", c);
+    if (c.matches(".owner-kpi, .ops-stat")) l = $("p", c);
+    var kind = statKind(l && l.textContent); if (!kind) return;
+    openModal({ type: "stat", kind: kind, title: l.textContent });
+  }
+  document.addEventListener("click", statOpen);
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(STAT_SEL)) { e.preventDefault(); e.target.click(); }
+  });
+  new MutationObserver(function () {
+    if (isStaffRoute()) $$(STAT_SEL).forEach(function (c) { if (!c.hasAttribute("role")) { c.setAttribute("role", "button"); c.setAttribute("tabindex", "0"); } });
+  }).observe(document.body, { childList: true, subtree: true });
   function closeModal() { S.modal = null; renderModal(); }
 
   function renderLightbox() {
@@ -2471,6 +2538,7 @@
   }
   function afterRender() {
     observeReveals(); initMaps();
+    if (route.path === "/dining" || route.path === "/") loadFoodImgs();
     if (route.path === "/booking/summary") { var lb = readLocal("last-booking-request", null); if (lb && lb.reference) ensureTrack(lb.reference); }
     else if (route.path === "/track") { var qr = new URLSearchParams((location.hash.split("?")[1] || "")).get("ref"); if (qr) { S.track.input = qr; ensureTrack(qr); paint("track-card", trackInner()); refreshReceipt(); } }
     if (route.path === "/" || route.path === "/accommodations") loadOccupied(false);
@@ -2583,7 +2651,7 @@
 
   /* ---- Google Maps iframe (no API key needed) ---- */
   function mapEmbedSrc(q, z, t) {
-    if (t === "sv") { var c = MAPS.verifiedCoordinates; return "https://maps.google.com/maps?q=&layer=c&cbll=" + c.lat + "," + c.lng + "&cbp=11,0,0,0,0&hl=en&output=svembed"; }
+    if (t === "sv") { var c = MAPS.verifiedCoordinates; return "https://maps.google.com/maps?q=&layer=c&panoid=XuOu6v8m59Dbn25A6vPFYQ&cbll=-4.0296417,39.7191204&cbp=11,114.77,0,0,-10&hl=en&output=svembed"; }
     return "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&t=" + (t || "m") + "&z=" + z + "&hl=en&output=embed";
   }
   function initMapsEmbed() {
@@ -3078,7 +3146,10 @@
   };
   setInterval(function () { BookWatch.paintPill(); }, 1000);
   if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function () { /* ignore */ });
-  window.addEventListener("jpfb-ready", function () { BookWatch.scan(); });
+  window.addEventListener("jpfb-ready", function () {
+    BookWatch.scan();
+    if (route.path === "/booking/summary" || route.path === "/track" || route.parts[0] === "receipt") { if (!S.track.unsub) S.track.ref = ""; afterRender(); }
+  });
   setInterval(function () { BookWatch.scan(); }, 4000);
   document.addEventListener("click", function () {
     try { if ("Notification" in window && Notification.permission === "default" && Object.keys(readLocal("my-bookings", {}) || {}).length) Notification.requestPermission(); } catch (e) { /* ignore */ }
@@ -3097,6 +3168,7 @@
         S.track.stay = s; S.track.state = s ? "ok" : "missing";
         if (s && before && before !== s.status) toast(stayToast(s));
         paint("track-card", trackInner()); refreshReceipt();
+        var ss = $("#sum-status"); if (ss && s && route.path === "/booking/summary") ss.textContent = STATUS[s.status] || s.status;
       }, function () { if (S.track.ref === ref) { S.track.state = "missing"; paint("track-card", trackInner()); refreshReceipt(); } });
     } else {
       var b = Data.listBookings().filter(function (x) { return x.reference === ref; })[0];
@@ -3170,7 +3242,23 @@
       : '<button type="button" class="jd-add" data-act="cart-add" data-id="' + m.id + '">' + icon("plus") + " Add</button>";
   }
   function menuItemHtml(m) {
-    return '<article class="jd-item" data-mi="' + m.id + '"><div class="jd-item-body"><h3>' + esc(m.name) + "</h3><p>" + esc(m.desc) + '</p><div class="jd-tags">' + m.tags.map(function (t) { return '<span class="jd-tag' + (t === "Chef's pick" ? " pick" : "") + '">' + esc(t) + "</span>"; }).join("") + '</div></div><div class="jd-item-side"><b class="jd-price">' + kes(m.price) + '</b><span class="jd-ctl">' + menuCtl(m) + "</span></div></article>";
+    return '<article class="jd-item" data-mi="' + m.id + '"><span class="jd-img" data-food="' + m.id + '"' + foodStyle(m.id) + '>' + icon("utensils") + '</span><div class="jd-item-body"><h3>' + esc(m.name) + "</h3><p>" + esc(m.desc) + '</p><div class="jd-tags">' + m.tags.map(function (t) { return '<span class="jd-tag' + (t === "Chef's pick" ? " pick" : "") + '">' + esc(t) + "</span>"; }).join("") + '</div></div><div class="jd-item-side"><b class="jd-price">' + kes(m.price) + '</b><span class="jd-ctl">' + menuCtl(m) + "</span></div></article>";
+  }
+  var FOOD_WIKI = { b1: "Mandazi", b2: "Croissant", b3: "Full breakfast", b4: "Fruit salad", b5: "Omelette", l1: "Samosa", l2: "Samosa", l3: "Kachumbari", l4: "Squid as food", l5: "Club sandwich", m1: "Fish curry", m2: "Biryani", m3: "Chicken tikka masala", m4: "Curry", m5: "Pizza Margherita", g1: "Fish as food", g2: "Shrimp and prawn as food", g3: "Nyama choma", g4: "Hamburger", s1: "Panna cotta", s2: "Sorbet", s3: "Molten chocolate cake", d1: "Passionfruit", d2: "Mango", d3: "Watermelon", d4: "Coconut water", d5: "Coffee", d6: "Masala chai", d7: "Lemonade", d8: "Bottled water" };
+  var foodImgs = readLocal("food-img-v1", {}) || {}, foodLoading = false;
+  function foodStyle(id) { var u = foodImgs[id]; return u ? ' style="background-image:url(&quot;' + esc(u) + '&quot;)"' : ""; }
+  function loadFoodImgs() {
+    if (foodLoading || Object.keys(foodImgs).length >= 25) return;
+    foodLoading = true;
+    var titles = []; Object.keys(FOOD_WIKI).forEach(function (k) { if (titles.indexOf(FOOD_WIKI[k]) < 0) titles.push(FOOD_WIKI[k]); });
+    fetch("https://en.wikipedia.org/w/api.php?action=query&origin=*&format=json&prop=pageimages&piprop=thumbnail&pilicense=free&pithumbsize=500&pilimit=50&redirects=1&titles=" + encodeURIComponent(titles.join("|"))).then(function (r) { return r.json(); }).then(function (j) {
+      var q = j.query || {}, alias = {}, by = {};
+      (q.normalized || []).concat(q.redirects || []).forEach(function (x) { alias[x.from] = x.to; });
+      Object.keys(q.pages || {}).forEach(function (p) { var x = q.pages[p]; if (x.thumbnail) by[x.title] = x.thumbnail.source; });
+      Object.keys(FOOD_WIKI).forEach(function (k) { var t = FOOD_WIKI[k]; for (var i = 0; i < 3 && alias[t]; i++) t = alias[t]; if (by[t]) foodImgs[k] = by[t]; });
+      writeLocal("food-img-v1", foodImgs);
+      $$("[data-food]").forEach(function (e) { var u = foodImgs[e.getAttribute("data-food")]; if (u) e.style.backgroundImage = 'url("' + u + '")'; });
+    }).catch(function () { setTimeout(function () { foodLoading = false; }, 30000); });
   }
   function cartInner() {
     var lines = cartLines(), d = S.dine, locs = diningLocations(), loc = currentLoc(), signed = !!S.auth.user && S.auth.status === "guest";
@@ -3233,7 +3321,7 @@
     };
     Data.addOrder(order).then(function (res) {
       d.busy = false;
-      if (!res.ok) { d.err = "We could not send your order. Please check your connection and try again."; refreshDine(); return; }
+      if (!res.ok) { d.err = /permission-denied/.test(res.code) ? "The server refused this order (permission-denied). The resort needs to publish the latest firestore.rules in Firebase." : res.code === "timeout" ? "The server is taking too long to answer. Check My orders before trying again." : "We could not send your order (" + res.code + "). Please try again."; refreshDine(); return; }
       S.cart = {}; saveCart(); d.note = ""; d.sheet = false; toast("Order " + shortId(id) + " sent to the kitchen.");
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     });
