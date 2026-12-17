@@ -383,10 +383,7 @@
   }
 
   function logoMark() {
-    return '<svg class="mark" viewBox="0 0 64 64" fill="none" role="img" aria-label="Jumeirah Palms emblem" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M9 58V31a23 23 0 0 1 46 0v27" stroke-width="2.6"/><path d="M32 42c0.4-5 1.4-9.5 3-14" stroke-width="2.2"/>' +
-      '<g stroke-width="1.9"><path d="M35 28c-4-6-10-7-15-4 5-0.5 9 1 12.5 4.5"/><path d="M35 28c4-6 10-7 15-4-5-0.5-9 1-12.5 4.5"/><path d="M35 28c-1-6 1-11 5-14-1.5 4.5-1.8 8.5-1 12"/><path d="M35 28c-3-5-3-10-1-15 0.5 4.5 2 8 3 11"/><path d="M35 28c-6-1-10 1-12 5 3.5-2.5 7-3.5 10.5-3"/></g>' +
-      '<g stroke-width="2"><path d="M15 45q4.5-4 9 0t9 0 9 0 7-2"/><path d="M15 50.5q4.5-4 9 0t9 0 9 0 7-2"/><path d="M15 56q4.5-4 9 0t9 0 9 0 7-2"/></g></svg>';
+    return '<img class="mark" src="logo-mark.png" alt="Jumeirah Palms emblem" width="44" height="44">';
   }
   function logo(variant) {
     return '<span class="logo ' + (variant || "") + '">' + logoMark() + '<span class="word"><b>Jumeirah Palms</b><i>&amp; Resort · Nyali</i></span></span>';
@@ -1019,7 +1016,7 @@
         return '<button type="button" role="tab" class="jp-gal-tab" aria-selected="' + (S.galCat === t) + '" data-act="galcat" data-id="' + esc(t) + '">' + esc(t) + '<span>' + n + '</span></button>';
       }).join("") + '</div></div>' +
       (list.length ? '<ul class="jp-gal-grid">' + list.map(function (g, i) {
-        return '<li class="jp-gal-cell' + (i % 7 === 0 ? ' is-feature' : '') + '"><button type="button" class="jp-gal-item" data-act="lb" data-i="' + i + '" aria-label="Open photo: ' + esc(g.alt) + '"><img src="' + esc(g.src) + '" alt="' + esc(g.alt) + '" loading="lazy" decoding="async"><span class="jp-gal-cap">' + esc(g.alt) + '</span></button></li>';
+        return '<li class="jp-gal-cell' + (i % 7 === 0 ? ' is-feature' : '') + '"><button type="button" class="jp-gal-item" data-act="lb" data-i="' + i + '" aria-label="Open photo: ' + esc(g.alt) + '"><img src="' + esc(thumb(g.src)) + '" alt="' + esc(g.alt) + '" loading="' + (i < 8 ? "eager" : "lazy") + '" decoding="async"><span class="jp-gal-cap">' + esc(g.alt) + '</span></button></li>';
       }).join("") + '</ul>' : '<p class="text-center muted mt-10">No photos in this category yet.</p>') +
       '<div class="jp-gal-cta"><p>Seen a residence you like?</p>' + btn("Plan your stay", { act: "book" }) + '</div>' +
       '</div></section>';
@@ -1027,6 +1024,14 @@
   function hiRes(u) {
     return String(u).replace(/([?&]w=)1400/, "$13840").replace(/im_w=1200/, "im_w=2560").replace("/max1024x768/", "/max1920x1080/");
   }
+  function thumb(u) {
+    return String(u).replace(/([?&]w=)1400/, "$1600").replace(/im_w=1200/, "im_w=720").replace("/max1024x768/", "/max500/");
+  }
+  function warmGallery() {
+    if (navigator.connection && navigator.connection.saveData) return;
+    GALLERY.slice(0, 30).forEach(function (g) { var im = new Image(); im.decoding = "async"; im.src = thumb(g.src); });
+  }
+  window.addEventListener("load", function () { setTimeout(warmGallery, 1500); });
   function lbPad(n) { return (n < 10 ? "0" : "") + n; }
   function lbTitle(c) { var w = String(c).split(" "); return "<span>" + esc(w[0]) + "</span>" + (w.length > 1 ? " <em>" + esc(w.slice(1).join(" ")) + "</em>" : ""); }
   function lightboxHtml() {
@@ -1034,10 +1039,10 @@
     if (!g) return "";
     var canFs = !!(document.fullscreenEnabled && $("#lb-root") && $("#lb-root").requestFullscreen);
     var rail = list.map(function (x, i) {
-      return '<button type="button" class="lb2-thumb' + (i === S.lb ? " on" : "") + '" data-act="lb-go" data-i="' + i + '" aria-label="Photo ' + (i + 1) + ": " + esc(x.alt) + '"' + (i === S.lb ? ' aria-current="true"' : "") + '><img src="' + esc(x.src) + '" alt="" loading="lazy" decoding="async"></button>';
+      return '<button type="button" class="lb2-thumb' + (i === S.lb ? " on" : "") + '" data-act="lb-go" data-i="' + i + '" aria-label="Photo ' + (i + 1) + ": " + esc(x.alt) + '"' + (i === S.lb ? ' aria-current="true"' : "") + '><img src="' + esc(thumb(x.src)) + '" alt="" loading="lazy" decoding="async"></button>';
     }).join("");
     return '<div class="lb2 on-dark" role="dialog" aria-modal="true" aria-label="Photo viewer"><div class="lb2-panel">' +
-      '<img class="lb2-bg" src="' + esc(hiRes(g.src)) + '" onerror="this.onerror=null;this.src=this.dataset.lo" data-lo="' + esc(g.src) + '" alt="' + esc(g.alt) + '">' +
+      '<img class="lb2-bg" fetchpriority="high" src="' + esc(g.src) + '" onerror="this.onerror=null;this.src=this.dataset.lo" data-lo="' + esc(g.src) + '" alt="' + esc(g.alt) + '">' +
       '<div class="lb2-shade"></div>' +
       '<p class="lb2-brand">Jumeirah <em>Palms</em></p>' +
       '<div class="lb2-tools">' + (canFs ? '<button type="button" data-act="lb-full" aria-label="Toggle full screen">' + icon("maximize") + "</button>" : "") + '<button type="button" class="lb2-close" data-act="lb-close" aria-label="Close viewer">' + icon("x") + "</button></div>" +
@@ -1258,7 +1263,7 @@
     } catch (e) { /* ignore */ }
   }
   function desktopNotify(title, body) {
-    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: body }); } catch (e) { /* ignore */ }
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: body, icon: "logo-192.png" }); } catch (e) { /* ignore */ }
   }
   function logAct(action, ref, detail) {
     Data.logActivity({ at: new Date().toISOString(), by: staffName(), role: staffRole() || "", action: action, ref: ref || "", detail: detail || "" });
@@ -2449,7 +2454,7 @@
     var root = $("#lb-root");
     root.innerHTML = S.lb !== null ? lightboxHtml() : "";
     document.body.style.overflow = (S.lb !== null || S.modal || S.menu) ? "hidden" : "";
-    if (S.lb === null) { if (document.fullscreenElement && document.exitFullscreen) { try { document.exitFullscreen(); } catch (e) {} } return; }
+    if (S.lb === null) { if (document.fullscreenElement && document.fullscreenElement === $("#lb-root")) { try { document.exitFullscreen(); } catch (e) {} } return; }
     var c = $(".lb2-close", root); if (c) c.focus({ preventScroll: true });
     var rail = $(".lb2-rail", root), on = $(".lb2-thumb.on", root);
     if (rail && on) {
@@ -2669,7 +2674,7 @@
       else if (act === "efull") {
         var fe = document.fullscreenElement || document.webkitFullscreenElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
         if (el.classList.contains("map-full")) el.classList.remove("map-full");
-        else if (fe) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        else if (fe === el) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
         else if (rq) { var p = rq.call(el); if (p && p.catch) p.catch(function () { el.classList.add("map-full"); }); }
         else el.classList.add("map-full");
       }
@@ -2691,7 +2696,7 @@
     else if (a === "reset") { m.setCenter(c.home); m.setZoom(MAPS.defaultZoom); setType("satellite"); }
     else if (a === "expand") { var on = el.classList.toggle("expanded"); btnEl.setAttribute("aria-pressed", String(on)); btnEl.innerHTML = icon(on ? "shrink" : "expand"); setTimeout(function () { google.maps.event.trigger(m, "resize"); }, 50); }
     else if (a === "full") {
-      if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () { el.classList.toggle("expanded"); });
+      if (document.fullscreenElement === el) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () { el.classList.toggle("expanded"); });
       else el.classList.toggle("expanded");
     }
   }
@@ -2771,7 +2776,7 @@
       case "galcat": S.galCat = id; render(); break;
       case "lb": S.lb = Number(t.getAttribute("data-i")); lastFocus = t; renderLightbox(); break;
       case "lb-go": S.lb = Number(t.getAttribute("data-i")); renderLightbox(); break;
-      case "lb-full": var lr = $("#lb-root"); if (document.fullscreenElement) { document.exitFullscreen(); } else if (lr && lr.requestFullscreen) { lr.requestFullscreen().catch(function () {}); } break;
+      case "lb-full": var lr = $("#lb-root"); if (lr && document.fullscreenElement === lr) { document.exitFullscreen(); } else if (lr && lr.requestFullscreen) { lr.requestFullscreen().catch(function () {}); } break;
       case "lb-close": S.lb = null; renderLightbox(); if (lastFocus && lastFocus.focus) lastFocus.focus(); break;
       case "lb-nav": var n = galleryList().length; S.lb = (S.lb + Number(t.getAttribute("data-d")) + n) % n; renderLightbox(); break;
       case "faq": S.faqOpen = S.faqOpen === id ? null : id; render(); break;
@@ -3113,7 +3118,7 @@
       box.appendChild(n);
       try {
         if ("Notification" in window && Notification.permission === "granted") {
-          var title = ok ? "Booking confirmed" : "Booking cancelled", o = { body: msg, tag: s.reference + s.status };
+          var title = ok ? "Booking confirmed" : "Booking cancelled", o = { body: msg, tag: s.reference + s.status, icon: "logo-192.png" };
           if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r && r.active) r.showNotification(title, o); else new Notification(title, o); }).catch(function () { /* ignore */ });
           else new Notification(title, o);
         }
@@ -3874,4 +3879,27 @@
       jpImageObserver.observe(document.body, { childList: true, subtree: true });
     }
   });
+})();
+
+/* Fullscreen on first tap (phones/tablets) and app install button */
+(function () {
+  function goFull(e) {
+    if (e.target.closest("input,textarea,select,label,a[href^='tel:'],a[href^='mailto:']")) return;
+    document.removeEventListener("click", goFull, true);
+    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!rq || document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
+    var p = rq.call(el); if (p && p.catch) p.catch(function () {});
+  }
+  if (matchMedia("(pointer: coarse)").matches) document.addEventListener("click", goFull, true);
+  var btn;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    if (btn) btn.remove();
+    btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = "Install app";
+    btn.style.cssText = "position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:999;padding:12px 18px;border:0;border-radius:999px;background:#274C60;color:#fff;font:600 14px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)";
+    btn.onclick = function () { e.prompt(); btn.remove(); };
+    document.body.appendChild(btn);
+  });
+  window.addEventListener("appinstalled", function () { if (btn) btn.remove(); });
 })();

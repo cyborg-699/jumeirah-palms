@@ -10,6 +10,28 @@ firebase.initializeApp({
 });
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
+var SHELL = "jp-shell-v1", IMG = "jp-img-v1";
+self.addEventListener("fetch", function (e) {
+  var r = e.request, u = new URL(r.url);
+  if (r.method !== "GET") return;
+  if (r.destination === "image" || r.destination === "font") {
+    e.respondWith(caches.open(IMG).then(function (c) {
+      return c.match(r).then(function (hit) {
+        return hit || fetch(r).then(function (res) {
+          if (res.ok || res.type === "opaque") c.put(r, res.clone()).then(function () {
+            return c.keys().then(function (k) { if (k.length > 150) return c.delete(k[0]); });
+          }).catch(function () {});
+          return res;
+        });
+      });
+    }));
+  } else if (u.origin === location.origin) {
+    e.respondWith(fetch(r).then(function (res) {
+      if (res.ok) { var copy = res.clone(); caches.open(SHELL).then(function (c) { c.put(r, copy); }); }
+      return res;
+    }).catch(function () { return caches.match(r).then(function (hit) { return hit || Response.error(); }); }));
+  }
+});
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var url = new URL((e.notification.data && e.notification.data.path) || "./", self.registration.scope).href;
@@ -20,5 +42,5 @@ self.addEventListener("notificationclick", function (e) {
 });
 firebase.messaging().onBackgroundMessage(function (p) {
   var d = p.data || {};
-  return self.registration.showNotification(d.title || "Jumeirah Palms & Resort", { body: d.body || "", tag: d.tag, data: { path: d.path } });
+  return self.registration.showNotification(d.title || "Jumeirah Palms & Resort", { body: d.body || "", tag: d.tag, icon: "logo-192.png", data: { path: d.path } });
 });
