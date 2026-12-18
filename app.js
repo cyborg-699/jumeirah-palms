@@ -1046,7 +1046,7 @@
       '<div class="lb2-shade"></div>' +
       '<p class="lb2-brand">Jumeirah <em>Palms</em></p>' +
       '<div class="lb2-tools">' + (canFs ? '<button type="button" data-act="lb-full" aria-label="Toggle full screen">' + icon("maximize") + "</button>" : "") + '<button type="button" class="lb2-close" data-act="lb-close" aria-label="Close viewer">' + icon("x") + "</button></div>" +
-      '<div class="lb2-title"><p class="lb2-eyebrow"><i></i>' + esc(g.category) + '</p><h2>' + lbTitle(g.category) + "</h2></div>" +
+      '<div class="lb2-title"><p class="lb2-eyebrow"><i></i>' + esc(g.category) + '</p><h2>' + lbTitle(g.heading || g.category) + "</h2></div>" +
       '<div class="lb2-info"><p class="lb2-cap">' + esc(g.alt) + '</p><span class="lb2-tag">' + esc(g.category) + '</span><a class="lb2-cta" href="#/booking" data-act="book">Reserve a stay <b>→</b></a></div>' +
       '<div class="lb2-count" aria-live="polite"><button type="button" class="lb2-arrow" data-act="lb-nav" data-d="-1" aria-label="Previous photo">←</button>' +
       '<div class="lb2-num"><strong>' + lbPad(S.lb + 1) + "</strong><span> / " + n + '</span><div class="lb2-bar"><i style="width:' + ((S.lb + 1) / n * 100).toFixed(2) + '%"></i></div></div>' +
@@ -1977,7 +1977,7 @@
         if (Data.live()) window.JPFB.saveRates(out).then(done).catch(function () { toast("Could not save rates (check permissions)."); }); else { writeLocal("rates", out); done(); }
         return true;
       }
-      case "photo-link": case "photo-reset": case "acc-photo-del": case "acc-photo-move": case "acc-photo-link": case "acc-photo-reset": case "gal-toggle": case "gal-del": case "gal-link":
+      case "photo-link": case "photo-reset": case "acc-photo-del": case "acc-photo-move": case "acc-photo-link": case "acc-photo-reset": case "gal-toggle": case "gal-del": case "gal-link": case "gal-move":
         if (staffRank() < 2) { toast("Photo controls are restricted to management."); return true; }
         photoAction(act, t); return true;
       case "rates-reset": if (staffRank() < 2) { toast("Pricing controls are restricted."); return true; } if (window.confirm("Reset all rates to the built-in defaults?")) { if (Data.live()) window.JPFB.saveRates(null).catch(function () { /* ignore */ }); writeLocal("rates", null); location.reload(); } return true;
@@ -1997,11 +1997,11 @@
      settings/img-* (uploaded, resized images). Public read,
      admin/owner write (covered by the existing settings rule).
      --------------------------------------------------------- */
-  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [], over: {}, caps: {} };
+  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [], over: {}, caps: {}, order: [], heads: {}, gref: {}, removed: [] };
   var IMG = {};
   function phNormalize(p) {
     p = p || {};
-    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [], over: p.over || {}, caps: p.caps || {} };
+    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [], over: p.over || {}, caps: p.caps || {}, order: p.order || [], heads: p.heads || {}, gref: p.gref || {}, removed: p.removed || [] };
   }
   function phResolve(ref) {
     if (!ref) return "";
@@ -2016,12 +2016,18 @@
   }
   function allGallery() {
     var extra = PH.extra.map(function (e) { return { id: e.id, ref: e.ref, category: e.category || "Residences", alt: e.alt || "Jumeirah Palms Resort", aspect: "landscape", builtIn: false }; });
-    var used = {};
-    return extra.concat(GALLERY_DEFAULTS).map(function (g) {
+    var used = {}, list = extra.concat(GALLERY_DEFAULTS).filter(function (g) { return PH.removed.indexOf(g.id) < 0; });
+    if (PH.order.length) {
+      var pos = {}; PH.order.forEach(function (id, n) { pos[id] = n; });
+      var fresh = list.filter(function (g) { return pos[g.id] == null; }), known = list.filter(function (g) { return pos[g.id] != null; }).sort(function (a, b) { return pos[a.id] - pos[b.id]; });
+      list = fresh.concat(known);
+    }
+    return list.map(function (g) {
       var cap = PH.caps[g.id];
       if (!cap) { cap = g.alt; for (var n = 2; used[cap.toLowerCase()]; n++) cap = g.alt + " " + n; }
       used[cap.toLowerCase()] = 1;
-      return Object.assign({}, g, { alt: cap, category: PH.cats[g.id] || g.category, src: phResolve(g.ref), hidden: PH.hidden.indexOf(g.id) >= 0 });
+      var ref = PH.gref[g.id] || g.ref, cat = PH.cats[g.id] || g.category;
+      return Object.assign({}, g, { ref: ref, alt: cap, category: cat, heading: PH.heads[g.id] || cat, src: phResolve(ref), hidden: PH.hidden.indexOf(g.id) >= 0 });
     }).filter(function (g) { return !!g.src; });
   }
   function rebuildGallery() { GALLERY = allGallery().filter(function (g) { return !g.hidden; }); }
@@ -2126,23 +2132,23 @@
   function slotLabel(slot) { var p = PHOTO_SLOTS.filter(function (x) { return x[0] === slot; })[0]; return p ? p[1] : slot; }
 
   function photosHtml() {
-    var gal = allGallery(), drafts = S.staff.capDraft || {};
-    var cards = gal.map(function (g) {
-      var id = esc(g.id), changed = !!PH.over[PhotoOver.keyOf(g.src)];
+    var gal = allGallery(), drafts = S.staff.capDraft || {}, hdrafts = S.staff.headDraft || {};
+    var cards = gal.map(function (g, gi) {
+      var id = esc(g.id), changed = !!PH.gref[g.id];
       return '<div class="ph-gcard gal-edit' + (g.hidden ? ' is-hidden' : '') + '"><img src="' + esc(g.src) + '" alt="' + esc(g.alt) + '" loading="lazy">' +
-        '<div class="gal-edit-body"><label><span>Caption</span><input type="text" maxlength="140" data-cap-input="' + id + '" value="' + esc(drafts[g.id] != null ? drafts[g.id] : g.alt) + '"></label>' +
-        '<div class="gal-edit-row"><button type="button" class="ph-btn ph-btn-main" data-gal-cap-save="' + id + '">Save caption</button>' +
+        '<div class="gal-edit-body"><label><span>Heading</span><input type="text" maxlength="60" data-head-input="' + id + '" value="' + esc(hdrafts[g.id] != null ? hdrafts[g.id] : g.heading) + '"></label><label><span>Caption</span><input type="text" maxlength="140" data-cap-input="' + id + '" value="' + esc(drafts[g.id] != null ? drafts[g.id] : g.alt) + '"></label>' +
+        '<div class="gal-edit-row"><button type="button" class="ph-btn ph-btn-main" data-gal-cap-save="' + id + '">Save text</button>' +
         '<button type="button" class="ph-btn" data-gal-replace="' + id + '">Change photo</button>' +
         '<button type="button" class="ph-btn" data-gal-replace-link="' + id + '">Use link</button>' +
         (changed ? '<button type="button" class="ph-btn" data-gal-restore="' + id + '">Restore photo</button>' : '') + '</div>' +
-        '<div class="ph-gtools"><select data-gal-cat="' + id + '" aria-label="Category">' + GALLERY_CATS.map(function (c) { return '<option' + (c === g.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("") + '</select>' +
+        '<div class="ph-gtools"><button type="button" data-act="gal-move" data-id="' + id + '" data-d="-1" title="Move earlier" aria-label="Move earlier"' + (gi === 0 ? ' disabled' : '') + '>' + icon("chevron-left") + '</button><button type="button" data-act="gal-move" data-id="' + id + '" data-d="1" title="Move later" aria-label="Move later"' + (gi === gal.length - 1 ? ' disabled' : '') + '>' + icon("chevron-right") + '</button><select data-gal-cat="' + id + '" aria-label="Category">' + GALLERY_CATS.map(function (c) { return '<option' + (c === g.category ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("") + '</select>' +
         '<button type="button" data-act="gal-toggle" data-id="' + id + '" title="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '" aria-label="' + (g.hidden ? "Show in gallery" : "Hide from gallery") + '">' + icon(g.hidden ? "eye-off" : "eye") + '</button>' +
-        (!g.builtIn ? '<button type="button" data-act="gal-del" data-id="' + id + '" title="Delete photo" aria-label="Delete photo">' + icon("trash") + '</button>' : '') + '</div></div></div>';
+        '<button type="button" data-act="gal-del" data-id="' + id + '" title="Delete photo" aria-label="Delete photo">' + icon("trash") + '</button>' + '</div></div></div>';
     }).join("");
     var shown = gal.filter(function (g) { return !g.hidden; }).length;
     return '<div class="ph-admin">' +
       (S.staff.photoBusy ? '<p class="ph-busy" role="status">' + esc(S.staff.photoBusy) + '</p>' : '') +
-      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Gallery</h3><p class="small muted">' + shown + ' of ' + gal.length + ' photos are visible to guests. Any other photo is changed on the website itself: the owner long-presses it on a phone or right-clicks it on a computer.</p></div>' +
+      '<section class="ph-sec"><div class="ph-sec-head"><h3 class="serif">Gallery</h3><p class="small muted">' + shown + ' of ' + gal.length + ' photos are visible to guests. Changes here affect only the guest Gallery. Use the arrows on each photo to set the order.</p></div>' +
       '<div class="ph-gal-bar"><label class="ph-field"><span>Add to</span><select id="ph-gal-cat">' + GALLERY_CATS.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join("") + '</select></label>' +
       '<label class="ph-btn ph-btn-main">' + icon("upload") + '<span>Upload photos</span><input type="file" accept="image/*" multiple data-gal-upload="1" class="sr-only"></label>' +
       '<button type="button" class="ph-btn" data-act="gal-link">' + icon("link") + '<span>Add by link</span></button></div>' +
@@ -2173,8 +2179,17 @@
       }
       case "gal-del": {
         if (!window.confirm("Delete this photo from the gallery?")) return;
-        PH.extra = PH.extra.filter(function (e) { return e.id !== id; }); delete PH.cats[id];
+        PH.extra = PH.extra.filter(function (e) { return e.id !== id; });
+        if (PH.removed.indexOf(id) < 0 && GALLERY_DEFAULTS.some(function (g) { return g.id === id; })) PH.removed.push(id);
+        delete PH.cats[id]; delete PH.caps[id]; delete PH.heads[id]; delete PH.gref[id];
+        PH.hidden = PH.hidden.filter(function (x) { return x !== id; }); PH.order = PH.order.filter(function (x) { return x !== id; });
         phCommit("deleted a gallery photo"); return;
+      }
+      case "gal-move": {
+        var ids = allGallery().map(function (g) { return g.id; }), p = ids.indexOf(id), q = p + Number(t.getAttribute("data-d"));
+        if (p < 0 || q < 0 || q >= ids.length) return;
+        var tm = ids[p]; ids[p] = ids[q]; ids[q] = tm; PH.order = ids;
+        phCommit("reordered the gallery"); return;
       }
       case "gal-link": {
         url = askImageLink(); if (!url) return;
@@ -3632,6 +3647,8 @@
         })).then(function () { PH = next; phMark(); mutate(); return phCommit(msg); });
       }).catch(function (err) { toast("Could not save the photo (" + ((err && (err.code || err.message)) || "error") + ")."); });
     }
+    function setOver(key, ref) { if (key.indexOf("gal:") === 0) PH.gref[key.slice(4)] = ref; else PH.over[key] = ref; }
+    function delOver(key) { if (key.indexOf("gal:") === 0) delete PH.gref[key.slice(4)]; else delete PH.over[key]; }
     function upload(key) {
       var inp = document.createElement("input");
       inp.type = "file"; inp.accept = "image/*"; inp.className = "own-file"; inp.style.display = "none";
@@ -3641,14 +3658,14 @@
         if (!phCanCloud()) { toast("Sign in as the owner while online to change photos."); return; }
         toast("Uploading photo…");
         compressImage(file).then(Photos.storeImage).then(function (ref) {
-          return save(function () { PH.over[key] = ref; }, "changed a website photo");
+          return save(function () { setOver(key, ref); }, key.indexOf("gal:") === 0 ? "changed a gallery photo" : "changed a website photo");
         }).catch(function (err) { toast("Could not upload the photo (" + ((err && (err.code || err.message)) || "error") + ")."); });
       });
       $$(".own-file").forEach(function (x) { x.remove(); });
       document.body.appendChild(inp); inp.click();
     }
-    function link(key) { var url = askImageLink(); if (url) save(function () { PH.over[key] = url; }, "changed a website photo"); }
-    function restore(key) { save(function () { delete PH.over[key]; }, "restored a website photo"); }
+    function link(key) { var url = askImageLink(); if (url) save(function () { setOver(key, url); }, key.indexOf("gal:") === 0 ? "changed a gallery photo" : "changed a website photo"); }
+    function restore(key) { save(function () { delOver(key); }, key.indexOf("gal:") === 0 ? "restored a gallery photo" : "restored a website photo"); }
 
     function ownerOn() { return !!S.auth && S.auth.status === "in" && staffRole() === "owner" && !isStaffRoute(); }
     function visible(el) {
@@ -3672,7 +3689,7 @@
         var el = els[i];
         if (scope && !scope.contains(el)) continue;
         if (el.hasAttribute("data-food") && visible(el)) return el;
-        if (el.tagName !== "IMG" || el.closest(".logo")) continue;
+        if (el.tagName !== "IMG" || el.closest(".logo, .jp-gal-grid, .lb2")) continue;
         var src = el.getAttribute("src") || "", r = el.getBoundingClientRect();
         if (!src || /^data:image\/svg/.test(src) || r.width < 40 || r.height < 40 || !visible(el)) continue;
         return el;
@@ -3748,6 +3765,8 @@
     document.addEventListener("input", function (e) {
       var id = e.target.getAttribute && e.target.getAttribute("data-cap-input");
       if (id) { (S.staff.capDraft = S.staff.capDraft || {})[id] = e.target.value; }
+      id = e.target.getAttribute && e.target.getAttribute("data-head-input");
+      if (id) { (S.staff.headDraft = S.staff.headDraft || {})[id] = e.target.value; }
     });
     document.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-gal-cap-save], [data-gal-replace], [data-gal-replace-link], [data-gal-restore]");
@@ -3756,10 +3775,11 @@
       var id;
       if ((id = t.getAttribute("data-gal-cap-save"))) {
         var inp = $$("[data-cap-input]").filter(function (x) { return x.getAttribute("data-cap-input") === id; })[0], v = inp ? inp.value.trim() : "";
-        save(function () { if (v) PH.caps[id] = v; else delete PH.caps[id]; }, "changed a gallery caption").then(function () { if (S.staff.capDraft) delete S.staff.capDraft[id]; render(); });
-      } else if ((id = t.getAttribute("data-gal-replace"))) upload(keyOf(galSrc(id)));
-      else if ((id = t.getAttribute("data-gal-replace-link"))) link(keyOf(galSrc(id)));
-      else if ((id = t.getAttribute("data-gal-restore"))) restore(keyOf(galSrc(id)));
+        var hin = $$("[data-head-input]").filter(function (x) { return x.getAttribute("data-head-input") === id; })[0], hv = hin ? hin.value.trim() : "";
+        save(function () { if (v) PH.caps[id] = v; else delete PH.caps[id]; if (hv) PH.heads[id] = hv; else delete PH.heads[id]; }, "changed a gallery caption and heading").then(function () { if (S.staff.capDraft) delete S.staff.capDraft[id]; if (S.staff.headDraft) delete S.staff.headDraft[id]; render(); });
+      } else if ((id = t.getAttribute("data-gal-replace"))) upload("gal:" + id);
+      else if ((id = t.getAttribute("data-gal-replace-link"))) link("gal:" + id);
+      else if ((id = t.getAttribute("data-gal-restore"))) restore("gal:" + id);
     });
     scan();
     return { scan: scan, keyOf: keyOf };
