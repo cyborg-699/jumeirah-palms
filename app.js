@@ -1997,11 +1997,28 @@
      settings/img-* (uploaded, resized images). Public read,
      admin/owner write (covered by the existing settings rule).
      --------------------------------------------------------- */
-  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [], over: {}, caps: {}, order: [], heads: {}, gref: {}, removed: [] };
+  var PH = { slots: {}, acc: {}, hidden: [], cats: {}, extra: [], over: {}, caps: {}, order: [], heads: {}, gref: {}, removed: [], migrated: true };
   var IMG = {};
+  function phKey(u) {
+    var t = /^data:/.test(u) ? u : String(u).split(/[?#]/)[0].replace(/\/max\d+x\d+\//, "/max/"), h = 5381, i = t.length;
+    while (i) h = (h * 33) ^ t.charCodeAt(--i);
+    return "k" + (h >>> 0).toString(36) + "_" + t.length.toString(36);
+  }
   function phNormalize(p) {
+    var n = phNormalize0(p);
+    if (n.migrated) return n;
+    var over = Object.assign({}, n.over), gref = Object.assign({}, n.gref), moved = false;
+    GALLERY_DEFAULTS.concat(n.extra).forEach(function (g) {
+      var k = phKey(g.ref); if (!over[k]) return;
+      if (!gref[g.id]) gref[g.id] = over[k];
+      delete over[k]; moved = true;
+    });
+    n.over = over; n.gref = gref; n.migrated = true;
+    return n;
+  }
+  function phNormalize0(p) {
     p = p || {};
-    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [], over: p.over || {}, caps: p.caps || {}, order: p.order || [], heads: p.heads || {}, gref: p.gref || {}, removed: p.removed || [] };
+    return { slots: p.slots || {}, acc: p.acc || {}, hidden: p.hidden || [], cats: p.cats || {}, extra: p.extra || [], over: p.over || {}, caps: p.caps || {}, order: p.order || [], heads: p.heads || {}, gref: p.gref || {}, removed: p.removed || [], migrated: !!p.migrated };
   }
   function phResolve(ref) {
     if (!ref) return "";
