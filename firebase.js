@@ -70,6 +70,8 @@
           updateUser: function (uid, patch) { return F.updateDoc(F.doc(db, "users", uid), patch); },
           getRates: async function () { var s = await F.getDoc(F.doc(db, "settings", "rates")); return s.exists() ? s.data().rates : null; },
           saveRates: function (rates) { return F.setDoc(F.doc(db, "settings", "rates"), { rates: rates, updatedAt: new Date().toISOString() }); },
+          subscribeMenu: function (cb, err) { return F.onSnapshot(F.doc(db, "settings", "menu"), function (s) { cb(s.exists() ? s.data() : null); }, err); },
+          saveMenu: function (m) { return F.setDoc(F.doc(db, "settings", "menu"), JSON.parse(JSON.stringify(m))); },
           getPhotos: async function () { var s = await F.getDoc(F.doc(db, "settings", "photos")); return s.exists() ? s.data().photos : null; },
           savePhotos: function (photos) { return F.setDoc(F.doc(db, "settings", "photos"), { photos: JSON.parse(JSON.stringify(photos)), updatedAt: new Date().toISOString() }); },
           getImage: async function (id) { var s = await F.getDoc(F.doc(db, "settings", id)); return s.exists() ? s.data().src : ""; },

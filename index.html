@@ -20,8 +20,52 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="styles.css">
+  <script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__jpInstallEvt=e;window.dispatchEvent(new Event("jp-install-ready"))});window.addEventListener("appinstalled",function(){window.__jpInstallEvt=null;window.dispatchEvent(new Event("jp-install-ready"))});</script>
+  <style>
+    #splash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#244d62,#0e2430 70%);transition:opacity .6s ease,visibility .6s}
+    #splash.out{opacity:0;visibility:hidden}
+    #splash .sp-in{text-align:center;color:#f4ecd8}
+    #splash svg{width:min(34vw,150px);height:auto;overflow:visible}
+    #splash .sp-trace{fill:none;stroke:#C2AC78;stroke-width:3;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:spdraw 1.9s cubic-bezier(.6,.1,.3,1) .2s forwards,spstroke .5s ease 2.2s forwards}
+    #splash .sp-fill{fill:#C2AC78;fill-rule:evenodd;opacity:0;animation:spfill .8s ease 1.9s forwards}
+    #splash .sp-name{margin:18px 0 0;font:600 1.5rem/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.16em;text-transform:uppercase;opacity:0;transform:translateY(10px);animation:spup .8s ease 2.3s forwards}
+    #splash .sp-sub{margin:8px 0 0;font:500 .62rem/1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.34em;text-transform:uppercase;color:#C2AC78;opacity:0;transform:translateY(10px);animation:spup .8s ease 2.6s forwards}
+    @keyframes spdraw{to{stroke-dashoffset:0}}
+    @keyframes spstroke{to{stroke-opacity:0}}
+    @keyframes spfill{to{opacity:1}}
+    @keyframes spup{to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+  </style>
 </head>
 <body>
+  <div id="splash" aria-hidden="true"><div class="sp-in"><svg viewBox="108 55 296 404"><path class="sp-fill" d="M206 435 L207 438 L238 449 L254 451 L271 451 L286 449 L304 443 L307 440 L307 437 L292 434 L278 428 L261 416 L255 417 L238 428 L223 432 L209 433Z M369 392 L369 389 L365 389 L342 399 L331 401 L313 401 L297 398 L285 393 L275 387 L262 376 L258 376 L240 388 L233 390 L231 392 L209 397 L195 397 L174 393 L160 387 L148 379 L144 380 L146 387 L151 394 L168 412 L178 418 L189 422 L208 424 L220 423 L238 417 L260 403 L280 418 L291 423 L308 427 L318 427 L336 423 L347 417 L359 407Z M201 72 L173 88 L146 115 L130 142 L120 170 L116 201 L116 306 L121 330 L125 339 L135 355 L152 372 L171 382 L186 386 L203 387 L226 382 L243 373 L259 361 L262 362 L271 372 L283 381 L295 387 L308 391 L332 392 L350 387 L366 378 L380 364 L391 344 L396 322 L396 208 L390 177 L380 151 L364 125 L343 102 L324 87 L298 73 L286 70 L281 67 L257 63 L239 63 L225 65Z M203 103 L217 97 L242 92 L261 92 L284 97 L307 108 L323 119 L340 136 L354 156 L364 178 L370 202 L370 321 L365 336 L360 344 L344 358 L331 363 L316 363 L302 358 L289 348 L283 341 L278 332 L274 319 L273 275 L274 250 L276 248 L281 249 L296 260 L298 260 L346 290 L353 291 L355 289 L354 272 L345 252 L327 236 L316 231 L310 230 L306 227 L310 223 L359 209 L361 207 L360 202 L353 194 L340 185 L326 181 L316 181 L307 183 L291 192 L288 191 L289 184 L293 179 L314 139 L315 135 L313 132 L310 131 L292 133 L279 139 L273 143 L260 157 L252 145 L234 129 L215 122 L205 123 L204 126 L231 181 L232 187 L229 188 L220 180 L209 174 L192 170 L171 174 L162 179 L153 187 L153 192 L205 213 L211 217 L209 220 L197 222 L184 227 L177 231 L170 238 L161 253 L158 272 L159 275 L162 278 L164 278 L192 265 L221 254 L239 244 L243 245 L245 248 L245 303 L243 324 L237 335 L227 346 L218 352 L206 356 L190 356 L174 350 L156 334 L151 326 L146 314 L144 304 L144 192 L146 177 L155 153 L165 136 L183 116Z"/><path class="sp-trace" pathLength="1" d="M206 435 L207 438 L238 449 L254 451 L271 451 L286 449 L304 443 L307 440 L307 437 L292 434 L278 428 L261 416 L255 417 L238 428 L223 432 L209 433Z M369 392 L369 389 L365 389 L342 399 L331 401 L313 401 L297 398 L285 393 L275 387 L262 376 L258 376 L240 388 L233 390 L231 392 L209 397 L195 397 L174 393 L160 387 L148 379 L144 380 L146 387 L151 394 L168 412 L178 418 L189 422 L208 424 L220 423 L238 417 L260 403 L280 418 L291 423 L308 427 L318 427 L336 423 L347 417 L359 407Z M201 72 L173 88 L146 115 L130 142 L120 170 L116 201 L116 306 L121 330 L125 339 L135 355 L152 372 L171 382 L186 386 L203 387 L226 382 L243 373 L259 361 L262 362 L271 372 L283 381 L295 387 L308 391 L332 392 L350 387 L366 378 L380 364 L391 344 L396 322 L396 208 L390 177 L380 151 L364 125 L343 102 L324 87 L298 73 L286 70 L281 67 L257 63 L239 63 L225 65Z M203 103 L217 97 L242 92 L261 92 L284 97 L307 108 L323 119 L340 136 L354 156 L364 178 L370 202 L370 321 L365 336 L360 344 L344 358 L331 363 L316 363 L302 358 L289 348 L283 341 L278 332 L274 319 L273 275 L274 250 L276 248 L281 249 L296 260 L298 260 L346 290 L353 291 L355 289 L354 272 L345 252 L327 236 L316 231 L310 230 L306 227 L310 223 L359 209 L361 207 L360 202 L353 194 L340 185 L326 181 L316 181 L307 183 L291 192 L288 191 L289 184 L293 179 L314 139 L315 135 L313 132 L310 131 L292 133 L279 139 L273 143 L260 157 L252 145 L234 129 L215 122 L205 123 L204 126 L231 181 L232 187 L229 188 L220 180 L209 174 L192 170 L171 174 L162 179 L153 187 L153 192 L205 213 L211 217 L209 220 L197 222 L184 227 L177 231 L170 238 L161 253 L158 272 L159 275 L162 278 L164 278 L192 265 L221 254 L239 244 L243 245 L245 248 L245 303 L243 324 L237 335 L227 346 L218 352 L206 356 L190 356 L174 350 L156 334 L151 326 L146 314 L144 304 L144 192 L146 177 L155 153 L165 136 L183 116Z"/></svg><p class="sp-name">Jumeirah Palms</p><p class="sp-sub">&amp; Resort &middot; Nyali</p></div></div>
+  <script>
+  (function(){
+    var sp=document.getElementById("splash");
+    try{if(sessionStorage.getItem("jpSplash")){sp.remove();return}sessionStorage.setItem("jpSplash","1")}catch(e){}
+    var ctx=null,played=false;
+    function chime(){
+      if(played)return;
+      try{
+        var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+        ctx=ctx||new C();
+        if(ctx.state==="suspended"){ctx.resume()}
+        if(ctx.state!=="running")return;
+        played=true;var t=ctx.currentTime;
+        [[523.25,0],[659.25,.16],[783.99,.32],[1046.5,.5]].forEach(function(n){
+          var o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=n[0];
+          g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.12,t+n[1]+.03);g.gain.exponentialRampToValueAtTime(.0008,t+n[1]+1.6);
+          o.connect(g);g.connect(ctx.destination);o.start(t+n[1]);o.stop(t+n[1]+1.7);
+        });
+      }catch(e){}
+    }
+    chime();
+    var unlock=function(){chime();if(played){["pointerdown","keydown","touchstart"].forEach(function(k){document.removeEventListener(k,unlock,true)})}};
+    ["pointerdown","keydown","touchstart"].forEach(function(k){document.addEventListener(k,unlock,true)});
+    setTimeout(function(){sp.classList.add("out")},3900);
+    setTimeout(function(){sp.remove()},4600);
+  })();
+  </script>
   <div id="nav-root"></div>
   <main id="main"></main>
   <div id="foot-root"></div>

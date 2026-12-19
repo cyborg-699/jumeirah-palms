@@ -218,6 +218,11 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    match /settings/menu {
+      allow read: if true;
+      allow write: if isKitchen();
+    }
+
     match /settings/{doc} {
       allow read: if true;
       allow write: if isAdmin();
