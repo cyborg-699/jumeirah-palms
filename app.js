@@ -2546,7 +2546,7 @@
   var RADIAL_LINKS = [
     ["/accommodations", "Accommodations", "bed"],
     ["/amenities", "Amenities & Dining", "utensils"],
-    ["/dining", "Order Food", "bag"],
+    ["/dining", "Order Food", "utensils"],
     ["/offers", "Offers & Long-Stay", "percent"],
     ["/location", "Location", "map-pin"],
     ["/contact", "Contact", "phone"],
@@ -2580,7 +2580,7 @@
       '<nav aria-label="Primary" class="nav"><a href="#/" aria-label="Jumeirah Palms & Resort home" style="flex-shrink:0">' + logo("") + "</a>" +
       '<ul class="nav-links">' + NAV_LINKS.map(function (l) { return '<li><a href="#' + l[0] + '"' + (isActive(l[0]) ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul>" +
       '<div class="nav-actions">' + currencySwitch() + btn("Book Now", { size: "sm", act: "book" }) + "</div>" +
-      '<span class="nav-tools">' + NC.bell("top") + installBtn() + '<a class="jp-tool" href="' + esc(waUrl(DEFAULT_WA)) + '" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">' + icon("whatsapp") + '</a><a class="jp-tool" href="#/account" aria-label="Guest login">' + icon("users") + '</a></span><button type="button" class="menu-btn" aria-label="' + (S.menu ? "Close menu" : "Open menu") + '" aria-expanded="' + S.menu + '" aria-controls="mobile-drawer radial-navigation" data-act="menu">' + icon(S.menu ? "x" : "menu", "") + "</button></nav></header>" +
+      '<span class="nav-tools">' + NC.bell("top") + installBtn() + '<a class="jp-tool" href="#/dining" aria-label="Order food" title="Order food">' + icon("utensils") + '</a><a class="jp-tool" href="' + esc(waUrl(DEFAULT_WA)) + '" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">' + icon("whatsapp") + '</a><a class="jp-tool" href="#/account" aria-label="Guest login">' + icon("users") + '</a></span><button type="button" class="menu-btn" aria-label="' + (S.menu ? "Close menu" : "Open menu") + '" aria-expanded="' + S.menu + '" aria-controls="mobile-drawer radial-navigation" data-act="menu">' + icon(S.menu ? "x" : "menu", "") + "</button></nav></header>" +
       '<div id="mobile-drawer" class="drawer' + (S.menu ? " open" : "") + '"><div class="drawer-inner"><ul>' + NAV_LINKS.concat(MORE_LINKS).map(function (l) { return '<li><a href="#' + l[0] + '"' + (isActive(l[0]) ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul>" +
       '<div class="flex" style="flex-direction:column;gap:20px;margin-top:32px"><div class="flex items-center justify-between"><span class="eyebrow">Currency</span>' + currencySwitch() + "</div>" + btn("Book Now", { size: "lg", block: true, act: "book" }) + tutBtn("guest", "Tutorial") + "</div></div></div>" +
       renderRadialMenu();
@@ -3511,7 +3511,7 @@
       btn(d.busy ? "Sending to the kitchen…" : "Place order · " + kes(cartTotal()), { act: "order-place", block: true, size: "lg", disabled: d.busy }) +
       '<button type="button" class="jd-clear" data-act="cart-clear">Clear order</button>';
   }
-  function fabInner() { var n = cartCount(); return n ? '<button type="button" data-act="sheet">' + icon("bag") + "<span>View order · " + n + " item" + (n > 1 ? "s" : "") + "</span><b>" + kes(cartTotal()) + "</b></button>" : ""; }
+  function fabInner() { var n = cartCount(); return n ? '<button type="button" data-act="sheet">' + icon("utensils") + "<span>View order · " + n + " item" + (n > 1 ? "s" : "") + "</span><b>" + kes(cartTotal()) + "</b></button>" : ""; }
   function orderTimeline(o) {
     if (o.status === "cancelled") return '<p class="ord-cancel">' + icon("x") + " This order was cancelled.</p>";
     var idx = ORDER_STEPS.indexOf(o.status);

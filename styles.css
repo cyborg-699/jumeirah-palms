@@ -4105,7 +4105,8 @@ body:not(.staff-mode){padding-bottom:env(safe-area-inset-bottom)!important}
 .header.solid .jp-tool{color:#274C60;border-color:rgba(39,76,96,.22);background:rgba(255,255,255,.64)}
 .jp-tool .icon{width:20px;height:20px}
 @media(max-width:480px){.header .nav{gap:6px;padding-left:10px;padding-right:10px}.header .nav-tools{gap:4px}.header .jp-tool,.header .nc-top,.header .dl-btn,.header .menu-btn{width:36px;height:36px}.header .logo{zoom:.8}}
-@media(max-width:359px){.header .logo .word{display:none}}
+@media(max-width:359px){.header .logo{zoom:.74}}
+@media(max-width:389px){.header .nav-tools:has(.dl-btn:not([hidden])) ~ .menu-btn{margin-left:0}.header .nav:has(.dl-btn) .logo .word{display:none}}
 @media(max-width:1023px){#toasts,#book-pill,#rcpt-fab,.jd-fab{bottom:calc(16px + env(safe-area-inset-bottom))!important}#rcpt-fab{bottom:calc(72px + env(safe-area-inset-bottom))!important}}
 .lb2 .lb2-thumb:hover{transform:none!important}
 
@@ -4120,3 +4121,6 @@ img{color:transparent}
 #main :not(.hero):not(.page-header) > img:not([alt=""]):not([aria-hidden]), .carousel img, .jp-gal-item img, .modal img, .lb2 .lb2-bg{
   object-fit:scale-down!important;object-position:center!important;transform:none!important}
 .jp-gal-item img, .carousel img{background:#0b2a33}
+/* room for the Order food button on phones */
+@media(max-width:420px){.header .nav-tools{gap:3px}.header .jp-tool,.header .nc-top,.header .dl-btn,.header .menu-btn{width:34px;height:34px}.header .logo{zoom:.74}}
+@media(max-width:389px){.header .nav-tools:has(.dl-btn:not([hidden])) ~ .menu-btn{margin-left:0}.header .nav:has(.dl-btn) .logo .word{display:none}}
