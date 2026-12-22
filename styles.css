@@ -4037,3 +4037,21 @@ body.owner-edit #main, body.owner-edit #lb-root { -webkit-touch-callout: none; }
 .jd-best-side { display: grid; gap: 8px; justify-items: end; }
 .jd-best .jd-price { color: #fff; }
 a.made-by { pointer-events: auto; z-index: 60 !important; }
+
+/* mobile scrolling */
+html, body { overflow-x: clip; height: auto; }
+body { overscroll-behavior-y: none; }
+a, button, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.drawer, .modal, .s-main, .kb-col, .mr-scroll { -webkit-overflow-scrolling: touch; }
+.drawer { overscroll-behavior: contain; }
+img, video { max-width: 100%; }
+@media (pointer: coarse) {
+  html { scroll-behavior: auto; }
+  [data-map] iframe { pointer-events: none; }
+  [data-map].map-live iframe { pointer-events: auto; }
+}
+.meal-records { margin: 24px 0; padding: 16px; background: #fff; color: var(--obsidian); border-radius: 12px; min-width: 0; }
+.meal-records summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.mr-scroll { overflow-x: auto; }
+.meal-records table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .85rem; }
+.meal-records th, .meal-records td { padding: 8px; text-align: left; vertical-align: top; border-bottom: 1px solid #e5e0d5; }

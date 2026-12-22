@@ -101,7 +101,7 @@
           getOccupiedStays: async function () { var s = await F.getDocs(F.query(F.collection(db, "stays"), F.where("status", "==", "confirmed"), F.limit(300))); return list(s); },
           createOrder: async function (o) { if (auth.currentUser) await auth.currentUser.getIdToken(); return F.setDoc(F.doc(db, "orders", o.id), JSON.parse(JSON.stringify(o))); },
           updateOrder: function (id, patch) { return F.updateDoc(F.doc(db, "orders", id), patch); },
-          subscribeOrders: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"), F.limit(300)), function (s) { cb(list(s)); }, err); },
+          subscribeOrders: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.orderBy("createdAt", "desc"), F.limit(2000)), function (s) { cb(list(s)); }, err); },
           subscribeMyOrders: function (uid, cb, err) { return F.onSnapshot(F.query(F.collection(db, "orders"), F.where("uid", "==", uid)), function (s) { cb(list(s)); }, err); },
           logActivity: function (e) { return F.addDoc(F.collection(db, "activity"), e); },
           subscribeActivity: function (cb, err) { return F.onSnapshot(F.query(F.collection(db, "activity"), F.orderBy("at", "desc"), F.limit(200)), function (s) { cb(list(s)); }, err); }

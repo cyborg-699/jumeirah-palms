@@ -78,7 +78,7 @@
 
   /* ---------------------------------------------------------
      2. IMAGES — property photography.
-        Admins and the owner can replace any of these from the
+        Managers and the owner can replace any of these from the
         staff portal (Photos tab). Built-in defaults live here.
      --------------------------------------------------------- */
   function bs(id, k) { return "https://cf.bstatic.com/xdata/images/hotel/max1024x768/" + id + ".jpg?k=" + k + "&o="; }
@@ -1228,7 +1228,7 @@
 
   var STATUS = { pending: "Pending", confirmed: "Confirmed", completed: "Completed", cancelled: "Cancelled" };
   var ENQ_STATUS = { "new": "New", replied: "Replied", closed: "Closed" };
-  var ROLE_LABEL = { staff: "Staff / worker", chef: "Chef / kitchen", admin: "Admin", owner: "Owner" };
+  var ROLE_LABEL = { staff: "Staff / worker", chef: "Chef / kitchen", admin: "Manager", owner: "Owner" };
   var STAFF_TABS = [
     ["dashboard", "Dashboard", "layout", 1], ["reservations", "Reservations", "calendar-check", 1], ["enquiries", "Guest enquiries", "mail", 1], ["kitchen", "Kitchen orders", "utensils", 1, true],
     ["team", "Team & permissions", "users", 2], ["approvals", "Access requests", "shield", 2, true], ["activity", "Activity log", "clipboard-list", 2, true], ["insights", "Analytics", "layout", 3, true], ["rates", "Rates & prices", "sliders", 2], ["photos", "Gallery", "images", 2]
@@ -1341,7 +1341,7 @@
         ["The bell", "New requests, enquiries and orders are collected in the bell at the top."],
         ["Guest site", "The external-link icon takes you back to the guest website. Sign out when you finish."]
       ]],
-      admin: ["Admin guide", [
+      admin: ["Manager guide", [
         ["Dashboard", "See bookings, enquiries and activity at a glance, then act on anything pending."],
         ["Payments and receipts", "Record payments, print or email receipts from a booking."],
         ["Team", "Approve staff and chef applications and switch accounts on or off."],
@@ -1537,10 +1537,10 @@
       (!signed ? authDivider() : '') + '<form data-form="team-register" class="auth-form mt-6" novalidate>' +
       field({ label: "Full name", req: true, path: "staff.apply.name", ac: "name" }) +
       (signed ? '<p class="auth-prefilled">Account email: <b>' + esc(S.auth.user.email || '') + '</b></p>' : field({ label: "Work email address", req: true, type: "email", path: "staff.apply.email", ac: "email" })) +
-      field({ label: "Requested role", tag: "select", path: "staff.apply.role", opts: [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Administrator"], ["owner", "Owner"]] }) +
+      field({ label: "Requested role", tag: "select", path: "staff.apply.role", opts: [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Manager"], ["owner", "Owner"]] }) +
       (!signed ? field({ label: "Create password", req: true, type: "password", path: "staff.apply.password", ac: "new-password", hint: "At least 8 characters. Your account remains inactive until approval." }) : '') +
       (a.err ? '<p class="err-text" role="alert">' + esc(a.err) + '</p>' : '') + btn(a.busy ? "Submitting request…" : (signed ? "Submit access request" : "Create account & request access"), { type: "submit", block: true, size: "lg", disabled: a.busy }) +
-      '</form><p class="auth-privacy">Submitting a request does not grant access. Admins may approve staff accounts; admin and owner roles require owner approval.</p></div></section>';
+      '</form><p class="auth-privacy">Submitting a request does not grant access. Managers may approve staff accounts; admin and owner roles require owner approval.</p></div></section>';
   }
 
   /* ---- login / gates ---- */
@@ -1779,13 +1779,13 @@
         : '<span class="auth-owner-only">Owner approval required</span>';
       return '<article class="approval-row"><div class="approval-person"><span class="team-avatar">' + esc((r.name || r.email || '?').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(r.name || 'Name not supplied') + '</b><small>' + esc(r.email || '') + '</small><small>Applied ' + fmtStamp(r.createdAt) + '</small></div></div><div class="approval-role"><span>Requested access</span><b>' + esc(ROLE_LABEL[role] || role) + '</b></div>' + actions + '</article>';
     }).join('') : '<div class="s-empty"><p><b>No applications waiting.</b></p><p class="small muted">New team access requests will appear here for review.</p></div>';
-    return '<section class="approval-page"><header class="team-page-head"><div><p class="eyebrow">PEOPLE & ACCESS · REVIEW QUEUE</p><h3 class="serif">Team access requests</h3><p class="small muted">Verify each applicant before activating their resort account. Approval creates their role profile and unlocks the relevant workspace.</p></div><span class="team-count">' + requests.length + ' pending</span></header><div class="approval-list">' + rows + '</div><p class="auth-privacy">Admins may approve Staff / worker applications. Only the owner may approve Administrator or Owner access.</p></section>';
+    return '<section class="approval-page"><header class="team-page-head"><div><p class="eyebrow">PEOPLE & ACCESS · REVIEW QUEUE</p><h3 class="serif">Team access requests</h3><p class="small muted">Verify each applicant before activating their resort account. Approval creates their role profile and unlocks the relevant workspace.</p></div><span class="team-count">' + requests.length + ' pending</span></header><div class="approval-list">' + rows + '</div><p class="auth-privacy">Managers may approve Staff / worker applications. Only the owner may approve Manager or Owner access.</p></section>';
   }
 
   /* ---- team / rates / activity ---- */
   function teamHtml() {
     var users = Data.listUsers(), role = staffRole(), isOwner = role === "owner", canManage = role === "admin" || isOwner, nu = S.staff.nu, cloud = Data.live();
-    var roles = isOwner ? [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Administrator"], ["owner", "Owner"]] : [["staff", "Staff / worker"], ["chef", "Chef / kitchen"]];
+    var roles = isOwner ? [["staff", "Staff / worker"], ["chef", "Chef / kitchen"], ["admin", "Manager"], ["owner", "Owner"]] : [["staff", "Staff / worker"], ["chef", "Chef / kitchen"]];
     if (!canManage) return '<div class="s-empty">' + icon("lock") + '<p><b>Team management is restricted.</b></p><p class="small muted">Only administrators and owners can add or manage accounts.</p></div>';
     if (!cloud) return '<div class="s-empty">' + icon("users") + '<p><b>Team management needs the live database.</b></p><p class="small muted">Connect to Firebase and deploy the account-management Cloud Function to create accounts securely.</p></div>';
     var activeCount = users.filter(function (u) { return u.active !== false; }).length;
@@ -1803,10 +1803,10 @@
     }).join("") : '<li class="team-no-users">No team accounts have been created yet.</li>';
     var formDescription = isOwner
       ? "Create staff, administrator and owner accounts. Higher-privilege roles are available only to the owner."
-      : "Create staff and worker accounts for day-to-day resort operations. Administrator and owner access cannot be assigned from an admin account.";
+      : "Create staff and worker accounts for day-to-day resort operations. Manager and owner access cannot be assigned from an admin account.";
     return '<div class="team-page">' +
       '<header class="team-page-head"><div><p class="eyebrow">PEOPLE & ACCESS</p><h3 class="serif">Team management</h3><p class="small muted">Create accounts, assign permissions and control access without opening the Firebase console.</p></div><span class="team-access-pill">' + esc(ROLE_LABEL[role] || role) + ' access</span></header>' +
-      '<div class="team-overview"><div><span>Total accounts</span><b>' + users.length + '</b></div><div><span>Active</span><b>' + activeCount + '</b></div><div><span>Staff / workers</span><b>' + staffCount + '</b></div>' + (isOwner ? '<div><span>Admins</span><b>' + adminCount + '</b></div><div><span>Owners</span><b>' + ownerCount + '</b></div>' : "") + '</div>' +
+      '<div class="team-overview"><div><span>Total accounts</span><b>' + users.length + '</b></div><div><span>Active</span><b>' + activeCount + '</b></div><div><span>Staff / workers</span><b>' + staffCount + '</b></div>' + (isOwner ? '<div><span>Managers</span><b>' + adminCount + '</b></div><div><span>Owners</span><b>' + ownerCount + '</b></div>' : "") + '</div>' +
       '<div class="team-management-grid"><section class="team-create"><p class="eyebrow">01 / NEW ACCOUNT</p><h4>Add a team member</h4><p class="small muted">' + esc(formDescription) + '</p>' +
       '<form data-form="staff-user" novalidate class="team-form">' +
       field({ label: "Full name", req: true, path: "staff.nu.name", err: nu.e.name, ac: "name" }) +
@@ -1815,7 +1815,7 @@
       field({ label: "Temporary password", req: true, type: "password", path: "staff.nu.password", err: nu.e.password, ac: "new-password", hint: "Use at least 8 characters. Share it securely; the team member can use Forgot password to set a new one." }) +
       (nu.err ? '<p class="err-text" role="alert">' + esc(nu.err) + '</p>' : '') +
       '<div class="team-submit-row">' + btn(S.auth.busy ? "Creating account…" : "Create account", { type: "submit", disabled: S.auth.busy }) + '<span class="xs muted">Account creation is verified by Firebase on the server.</span></div></form>' +
-      '<p class="team-permission-note"><b>Permission rule:</b> Admins can add and manage staff / workers. Owners can also create administrators and other owners.</p>' +
+      '<p class="team-permission-note"><b>Permission rule:</b> Managers can add and manage staff / workers. Owners can also create administrators and other owners.</p>' +
       '</section><section class="team-directory"><div class="team-directory-head"><div><p class="eyebrow">02 / ACCOUNT DIRECTORY</p><h4>People with access</h4></div><span class="team-count">' + users.length + ' total</span></div><ul class="team-users">' + userRows + '</ul></section></div></div>';
   }
   function clientChatContacts() {
@@ -1954,9 +1954,11 @@
     else if (st.tab === "activity" && rank >= 2) body = activityHtml();
     else body = role === "owner" ? ownerBoardHtml() : (role === "admin" ? managementDashboardHtml() : operationsDashboardHtml());
 
-    document.title = (pending + newEnq ? "(" + (pending + newEnq) + ") " : "") + (role === "owner" ? "Owner Board" : role === "admin" ? "Management Console" : "Operations Desk") + " | " + SITE.name;
+    if (rank >= 2 && (st.tab === "dashboard" || !st.tab)) body += mealRecordsHtml(true);
+
+    document.title = (pending + newEnq ? "(" + (pending + newEnq) + ") " : "") + (role === "owner" ? "Owner Board" : role === "admin" ? "Manager Portal" : "Operations Desk") + " | " + SITE.name;
     var notif = "Notification" in window && Notification.permission === "default";
-    var portalLabel = role === "owner" ? "Executive board" : role === "admin" ? "Management console" : "Operations desk";
+    var portalLabel = role === "owner" ? "Executive board" : role === "admin" ? "Manager portal" : "Operations desk";
     var portalClass = role === "owner" ? "staff-portal--executive" : role === "admin" ? "staff-portal--management" : "staff-portal--operations";
     var nav = '<button type="button" class="portal-nav-toggle" data-act="portal-nav-toggle" aria-label="' + (st.navExpanded ? 'Collapse navigation' : 'Expand navigation') + '" title="' + (st.navExpanded ? 'Collapse navigation' : 'Expand navigation') + '" aria-expanded="' + !!st.navExpanded + '">' + icon(st.navExpanded ? "chevron-left" : "chevron-right") + '</button>' +
       tabs.filter(function (t) { return !t[4]; }).map(function (t) {
@@ -2707,8 +2709,15 @@
     rb.setAttribute("content", isStaffRoute() ? "noindex,nofollow" : "index,follow");
   }
 
+  var touching = false, lastScroll = 0, lastTap = 0, renderWait = 0;
+  document.addEventListener("touchstart", function () { touching = true; }, { capture: true, passive: true });
+  ["touchend", "touchcancel"].forEach(function (k) { document.addEventListener(k, function (e) { touching = e.touches.length > 0; }, { capture: true, passive: true }); });
+  window.addEventListener("scroll", function () { lastScroll = Date.now(); }, { passive: true });
+  document.addEventListener("click", function () { lastTap = Date.now(); }, true);
   function render(opts) {
     opts = opts || {};
+    clearTimeout(renderWait);
+    if (!opts.top && Date.now() - lastTap > 1500 && (touching || Date.now() - lastScroll < 200)) { renderWait = setTimeout(render, 250); return; }
     var y = window.scrollY;
     app.innerHTML = pageHtml();
     renderNav(); renderFooter();
@@ -2718,6 +2727,9 @@
   function onRoute() {
     route = parseRoute();
     S.menu = false; S.lb = null; S.modal = null; seen.sig = null; S.staff.err = null;
+    if (S.dine) S.dine.sheet = false;
+    document.body.classList.remove("jd-sheet-open");
+    document.body.style.overflow = "";
     document.body.classList.toggle("staff-mode", isStaffRoute());
     if (route.path === "/booking") { S.step = 0; S.stayError = null; S.guestErrors = {}; }
     if (route.path !== "/accommodations") S.filter = S.filter;
@@ -3528,6 +3540,27 @@
       '<p class="kt-meta">' + esc((o.guest && o.guest.name) || "Guest") + (o.guest && o.guest.phone ? ' · <a href="tel:' + esc(o.guest.phone) + '">' + esc(o.guest.phone) + "</a>" : "") + "<br>" + (o.when && o.when !== "asap" ? "For " + esc(o.when) : "As soon as possible") + " · " + (o.pay === "bill" ? "Stay bill" : "Pay on delivery") + " · " + kes(o.total) + "</p>" +
       (acts ? '<div class="kt-acts">' + acts + "</div>" : "") + "</article>";
   }
+  function dayKey(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function weekStart(iso) { var d = new Date(iso); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+  function deliveredAt(o) { var h = (o.statusHistory || []).filter(function (x) { return x.s === "delivered"; }).pop(); return (h && h.at) || o.updatedAt || o.createdAt; }
+  function mealRecordsHtml(past) {
+    var now = dayKey(weekStart(new Date().toISOString())), weeks = {};
+    Data.listOrders().forEach(function (o) {
+      if (o.status !== "delivered") return;
+      var k = dayKey(weekStart(deliveredAt(o)));
+      if (past ? k < now : k === now) (weeks[k] = weeks[k] || []).push(o);
+    });
+    var html = Object.keys(weeks).sort().reverse().map(function (k) {
+      var list = weeks[k].sort(function (a, b) { return String(deliveredAt(b)).localeCompare(String(deliveredAt(a))); }), meals = 0, total = 0;
+      var rows = list.map(function (o) {
+        total += Number(o.total) || 0;
+        var items = (o.items || []).map(function (i) { meals += Number(i.qty) || 0; return i.qty + "× " + esc(i.name); }).join(", ");
+        return "<tr><td>" + esc(fmtStamp(deliveredAt(o))) + "</td><td>#" + esc(shortId(o.id)) + "</td><td>" + esc((o.location && o.location.label) || "") + "</td><td>" + items + "</td><td>" + kes(o.total) + "</td></tr>";
+      }).join("");
+      return "<details" + (past ? "" : " open") + "><summary>Week of " + esc(formatDate(k)) + " · " + meals + " meals · " + kes(total) + '</summary><div class="mr-scroll"><table><thead><tr><th>Delivered</th><th>Order</th><th>Location</th><th>Meals</th><th>Total</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>";
+    }).join("");
+    return '<section class="meal-records"><h3>' + (past ? "Weekly meal archive" : "Meals delivered this week") + "</h3>" + (html || "<p>No records yet.</p>") + "</section>";
+  }
   function kitchenBoardHtml() {
     var os = Data.listOrders(), cols = [["new", "New"], ["preparing", "Preparing"], ["ready", "Ready to serve"]], today = todayISO();
     var done = os.filter(function (o) { return (o.status === "delivered" || o.status === "cancelled") && String(o.updatedAt || o.createdAt).slice(0, 10) === today; }).slice(0, 12);
@@ -3535,7 +3568,7 @@
     return '<div class="kb">' + cols.map(function (c) {
       var list = os.filter(function (o) { return o.status === c[0]; }).sort(oldestFirst);
       return '<section class="kb-col kb-' + c[0] + '" aria-label="' + c[1] + '"><h3><span>' + c[1] + "</span><b>" + list.length + "</b></h3>" + (list.length ? list.map(ticketHtml).join("") : '<p class="kb-empty">' + (c[0] === "new" ? "No new orders. The pass is quiet." : "Nothing here.") + "</p>") + "</section>";
-    }).join("") + '<section class="kb-col kb-done" aria-label="Completed today"><h3><span>Completed today</span><b>' + done.length + "</b></h3>" + (done.length ? done.map(ticketHtml).join("") : '<p class="kb-empty">Delivered and declined orders appear here.</p>') + "</section></div>";
+    }).join("") + '<section class="kb-col kb-done" aria-label="Completed today"><h3><span>Completed today</span><b>' + done.length + "</b></h3>" + (done.length ? done.map(ticketHtml).join("") : '<p class="kb-empty">Delivered and declined orders appear here.</p>') + "</section></div>" + mealRecordsHtml(false);
   }
   function chefPortal() {
     var os = Data.listOrders(), c = kitchenCounts(os), snd = S.staff.chefSound !== false;
@@ -4073,16 +4106,22 @@
   });
 })();
 
-/* Fullscreen on first tap (phones/tablets) and app install button */
+/* Fullscreen on tap (phones/tablets) and app install button */
 (function () {
   function goFull(e) {
-    if (e.target.closest("input,textarea,select,label,a[href^='tel:'],a[href^='mailto:']")) return;
-    document.removeEventListener("click", goFull, true);
+    if (e.target.closest("input,textarea,select,label,a[href^='tel:'],a[href^='mailto:'],a[target='_blank'],[data-map],[data-jp],[data-ia],[data-auth-provider]")) return;
     var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
-    if (!rq || document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
-    var p = rq.call(el); if (p && p.catch) p.catch(function () {});
+    if (!rq || document.fullscreenElement || document.webkitFullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
+    try { var p = rq.call(el, { navigationUI: "hide" }); if (p && p.catch) p.catch(function () {}); } catch (er) { /* unsupported */ }
   }
-  if (matchMedia("(pointer: coarse)").matches) document.addEventListener("click", goFull, true);
+  if (matchMedia("(pointer: coarse)").matches) {
+    document.addEventListener("click", goFull, true);
+    document.addEventListener("click", function (e) {
+      var m = e.target.closest && e.target.closest("[data-map]");
+      document.querySelectorAll(".map-live").forEach(function (x) { if (x !== m) x.classList.remove("map-live"); });
+      if (m) m.classList.add("map-live");
+    }, true);
+  }
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__jpInstallEvt = e; window.dispatchEvent(new Event("jp-install-ready")); });
   window.addEventListener("appinstalled", function () { window.__jpInstallEvt = null; window.dispatchEvent(new Event("jp-install-ready")); });
 })();
