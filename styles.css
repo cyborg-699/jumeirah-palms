@@ -4055,3 +4055,55 @@ img, video { max-width: 100%; }
 .mr-scroll { overflow-x: auto; }
 .meal-records table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .85rem; }
 .meal-records th, .meal-records td { padding: 8px; text-align: left; vertical-align: top; border-bottom: 1px solid #e5e0d5; }
+
+/* ===== Resort calendar ===== */
+.jpc{position:fixed;inset:0;z-index:99000;display:grid;place-items:center;padding:12px;background:rgba(2,26,32,.85);backdrop-filter:blur(8px)}
+.jpc-card{width:min(720px,100%);max-height:100%;overflow:auto;background:#04232b;color:#fff;border:1px solid #e9b44c66;border-radius:24px;padding:20px;box-shadow:0 40px 100px #000a}
+.jpc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font:600 1.35rem "Cormorant Garamond",Georgia,serif}
+.jpc button{font:inherit;color:#fff;background:#ffffff12;border:1px solid #ffffff2b;border-radius:12px;cursor:pointer}
+.jpc-top button{width:44px;height:44px}
+.jpc-mos{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:14px 0}
+.jpc-mo h4{margin:6px 0 12px;text-align:center;color:#e9b44c;font:600 1.15rem "Cormorant Garamond",Georgia,serif}
+.jpc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.jpc-g b{font-size:.68rem;color:#ffffff99;padding:4px 0}
+.jpc .jpc-g button{aspect-ratio:1;border:0;padding:0;font-size:.9rem}
+.jpc .jpc-g button:hover:not(:disabled){background:#e9b44c55}
+.jpc .jpc-g button:disabled{opacity:.2;cursor:default}
+.jpc .jpc-g button.mid{background:#e9b44c40}
+.jpc .jpc-g button.end{background:#e9b44c;color:#04232b;font-weight:700}
+.jpc .jpc-x{display:block;margin:0 auto;padding:10px 28px}
+.jpc button:focus-visible{outline:3px solid #e9b44c;outline-offset:2px}
+@media(max-width:640px){.jpc-mos{grid-template-columns:1fr}.jpc-mo+.jpc-mo{display:none}}
+
+/* ===== Gallery ===== */
+.jp-gallery .jp-gal-grid{grid-template-columns:repeat(4,1fr);grid-auto-rows:240px;grid-auto-flow:dense;gap:14px;counter-reset:shot}
+.jp-gallery .jp-gal-cell{counter-increment:shot}
+.jp-gallery .jp-gal-item{position:relative;display:block;width:100%;height:100%;overflow:hidden;border-radius:22px;background:#0b3a44;isolation:isolate}
+.jp-gallery .jp-gal-item img{width:100%;height:100%;object-fit:cover;transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.jp-gallery .jp-gal-item:hover img,.jp-gallery .jp-gal-item:focus-visible img{transform:scale(1.09)}
+.jp-gallery .jp-gal-item::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,#021a20ee,#021a2000 58%)}
+.jp-gallery .jp-gal-item::before{content:counter(shot,decimal-leading-zero);position:absolute;top:14px;left:18px;z-index:2;color:#fff;letter-spacing:.14em;font:500 1rem "Cormorant Garamond",Georgia,serif;text-shadow:0 1px 8px #000}
+.jp-gallery .jp-gal-cap{display:block;position:absolute;left:18px;right:18px;bottom:16px;top:auto;z-index:2;opacity:1;transform:none;background:none;padding:0;text-align:left;color:#fff;transition:transform .5s}
+.jp-gallery .jp-gal-item:hover .jp-gal-cap{transform:translateY(-4px)}
+.jp-gal-cap small{display:block;font-size:.6rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#e9b44c;margin-bottom:3px}
+.jp-gal-cap b{display:block;font:600 1.25rem/1.1 "Cormorant Garamond",Georgia,serif;text-shadow:0 2px 16px #0009}
+.jp-gallery .is-feature .jp-gal-cap b{font-size:2.1rem}
+@media(max-width:800px){.jp-gallery .jp-gal-grid{grid-template-columns:1fr 1fr;grid-auto-rows:180px;gap:10px}.jp-gallery .jp-gal-item{border-radius:18px}.jp-gallery .jp-gal-cap{left:12px;right:12px;bottom:12px}.jp-gal-cap b{font-size:1rem}.jp-gallery .is-feature .jp-gal-cap b{font-size:1.5rem}}
+/* viewer motion */
+@media(min-width:761px){.lb2 .lb2-bg{object-fit:cover!important;animation:jpkb 16s ease-out both!important}}
+@media(max-width:760px){.lb2 .lb2-bg{animation:jpfade .8s ease both!important}}
+@keyframes jpkb{0%{opacity:0;transform:scale(1.02)}7%{opacity:1}100%{opacity:1;transform:scale(1.13) translate(-1.2%,-1%)}}
+@keyframes jpfade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.lb2 .lb2-bg{animation:none!important}}
+
+/* ===== Single top bar ===== */
+.bottom-nav{display:none!important}
+body:not(.staff-mode){padding-bottom:env(safe-area-inset-bottom)!important}
+.page-pad{padding-bottom:0!important}
+.header .nc-top{display:inline-flex}
+.jp-tool{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(253,252,248,.26);background:rgba(253,252,248,.12);color:#fff}
+.header.solid .jp-tool{color:#274C60;border-color:rgba(39,76,96,.22);background:rgba(255,255,255,.64)}
+.jp-tool .icon{width:20px;height:20px}
+@media(max-width:480px){.header .nav{gap:6px;padding-left:10px;padding-right:10px}.header .nav-tools{gap:4px}.header .jp-tool,.header .nc-top,.header .dl-btn,.header .menu-btn{width:36px;height:36px}.header .logo{zoom:.8}}
+@media(max-width:359px){.header .logo .word{display:none}}
+@media(max-width:1023px){#toasts,#book-pill,#rcpt-fab,.jd-fab{bottom:calc(16px + env(safe-area-inset-bottom))!important}#rcpt-fab{bottom:calc(72px + env(safe-area-inset-bottom))!important}}

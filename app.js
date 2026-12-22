@@ -659,6 +659,57 @@
   function rv(i) { return ' class="reveal" style="transition-delay:' + (i ? i * 80 : 0) + 'ms"'; }
   function rvc(cls, i) { return ' class="' + cls + ' reveal" style="transition-delay:' + (i ? i * 80 : 0) + 'ms"'; }
 
+  /* ---- resort calendar: writes into the native date input, so app logic is unchanged ---- */
+  function openCal(id) {
+    var input = document.getElementById(id); if (!input) return;
+    var path = input.getAttribute("data-bind") || "", isOut = /checkOut$/.test(path), pair = /check(In|Out)$/.test(path);
+    var other = pair ? path.replace(/check(In|Out)$/, isOut ? "checkIn" : "checkOut") : "";
+    function el(p) { return p ? document.querySelector('input[type="date"][data-bind="' + p + '"]') : null; }
+    function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    function at(s) { return new Date(s + "T12:00"); }
+    var o = el(other), sel = input.value, mate = o ? o.value : "", min = input.min || "", max = input.max || "";
+    var view = at(sel || (isOut && mate) || min || todayISO()); view.setDate(1);
+    var box = document.createElement("div"); box.className = "jpc"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Choose a date");
+    var back = document.activeElement;
+    function month(n) {
+      var d = new Date(view.getFullYear(), view.getMonth() + n, 1, 12), h = "<i></i>".repeat((d.getDay() + 6) % 7);
+      var from = isOut ? mate : sel, to = isOut ? sel : mate;
+      for (var k = new Date(d); k.getMonth() === d.getMonth(); k.setDate(k.getDate() + 1)) {
+        var v = iso(k), off = (min && v < min) || (max && v > max);
+        var c = v === sel || v === mate ? "end" : from && to && v > from && v < to ? "mid" : "";
+        h += '<button type="button" data-day="' + v + '" class="' + c + '"' + (off ? " disabled" : "") + ' aria-label="' + k.toLocaleDateString("en-GB", { dateStyle: "full" }) + '">' + k.getDate() + "</button>";
+      }
+      return '<div class="jpc-mo"><h4>' + d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) + '</h4><div class="jpc-g">' + ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (x) { return "<b>" + x + "</b>"; }).join("") + h + "</div></div>";
+    }
+    function draw() {
+      box.innerHTML = '<div class="jpc-card"><div class="jpc-top"><button type="button" data-mon="-1" aria-label="Previous month">←</button><span>' + (!pair ? "Choose your date" : isOut ? "Choose your check-out" : "Choose your check-in") +
+        '</span><button type="button" data-mon="1" aria-label="Next month">→</button></div><div class="jpc-mos">' + month(0) + month(1) + '</div><button type="button" class="jpc-x" data-shut>Close</button></div>';
+    }
+    function shut() { box.remove(); document.removeEventListener("keydown", key, true); if (back && back.isConnected) back.focus(); }
+    function key(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); shut(); return; }
+      if (e.key === "Tab") { var f = $$("button:not([disabled])", box).filter(function (b) { return b.offsetParent; }), n = f.indexOf(document.activeElement); e.preventDefault(); e.stopPropagation(); f[(n + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+    }
+    function commit(node, v) { node.value = v; node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true })); }
+    box.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var b = e.target.closest("button");
+      if (!b) { if (e.target === box) shut(); return; }
+      if (b.hasAttribute("data-shut")) return shut();
+      if (b.hasAttribute("data-mon")) { view.setMonth(view.getMonth() + Number(b.getAttribute("data-mon"))); draw(); return; }
+      var v = b.getAttribute("data-day"), live = el(path) || document.getElementById(id);
+      if (live) commit(live, v);
+      if (pair && !isOut) {
+        var next = el(other);
+        if (next) { isOut = true; var tmp = path; path = other; other = tmp; mate = v; sel = next.value > v ? next.value : ""; min = next.min > v ? next.min : addDays(v, 1); max = next.max || ""; draw(); return; }
+      }
+      shut();
+    });
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(box); draw();
+    var first = box.querySelector(".jpc-g .end, .jpc-g button:not([disabled])"); if (first) first.focus();
+  }
+
   var uid = 0;
   function field(o) {
     var id = "f" + (++uid), val = o.path ? getVal(o.path) : o.value;
@@ -1017,7 +1068,7 @@
         return '<button type="button" role="tab" class="jp-gal-tab" aria-selected="' + (S.galCat === t) + '" data-act="galcat" data-id="' + esc(t) + '">' + esc(t) + '<span>' + n + '</span></button>';
       }).join("") + '</div></div>' +
       (list.length ? '<ul class="jp-gal-grid">' + list.map(function (g, i) {
-        return '<li class="jp-gal-cell' + (i % 7 === 0 ? ' is-feature' : '') + '"><button type="button" class="jp-gal-item" data-act="lb" data-i="' + i + '" aria-label="Open photo: ' + esc(g.alt) + '"><img src="' + esc(thumb(g.src)) + '" alt="' + esc(g.alt) + '" loading="' + (i < 8 ? "eager" : "lazy") + '" decoding="async"><span class="jp-gal-cap">' + esc(g.alt) + '</span></button></li>';
+        return '<li class="jp-gal-cell' + (i % 7 === 0 ? ' is-feature' : '') + '"><button type="button" class="jp-gal-item" data-act="lb" data-i="' + i + '" aria-label="Open photo: ' + esc(g.alt) + '"><img src="' + esc(thumb(g.src)) + '" alt="' + esc(g.alt) + '" loading="' + (i < 8 ? "eager" : "lazy") + '" decoding="async"><span class="jp-gal-cap"><small>' + esc(g.category) + '</small><b>' + esc(g.alt) + '</b></span></button></li>';
       }).join("") + '</ul>' : '<p class="text-center muted mt-10">No photos in this category yet.</p>') +
       '<div class="jp-gal-cta"><p>Seen a residence you like?</p>' + btn("Plan your stay", { act: "book" }) + '</div>' +
       '</div></section>';
@@ -2491,7 +2542,7 @@
      8. SHELL: navigation, footer, modals
      --------------------------------------------------------- */
   var NAV_LINKS = [["/accommodations", "Accommodations"], ["/amenities", "Amenities & Dining"], ["/offers", "Offers & Long-Stay"], ["/location", "Location"], ["/contact", "Contact"]];
-  var MORE_LINKS = [["/dining", "Order food"], ["/receipts", "My receipts"], ["/track", "Track a request"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
+  var MORE_LINKS = [["/contact", "Enquire"], ["/account", "Guest login"], ["/dining", "Order food"], ["/receipts", "My receipts"], ["/track", "Track a request"], ["/about", "About"], ["/gallery", "Gallery"], ["/faq", "FAQ"]];
   var RADIAL_LINKS = [
     ["/accommodations", "Accommodations", "bed"],
     ["/amenities", "Amenities & Dining", "utensils"],
@@ -2529,7 +2580,7 @@
       '<nav aria-label="Primary" class="nav"><a href="#/" aria-label="Jumeirah Palms & Resort home" style="flex-shrink:0">' + logo("") + "</a>" +
       '<ul class="nav-links">' + NAV_LINKS.map(function (l) { return '<li><a href="#' + l[0] + '"' + (isActive(l[0]) ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul>" +
       '<div class="nav-actions">' + currencySwitch() + btn("Book Now", { size: "sm", act: "book" }) + "</div>" +
-      '<span class="nav-tools">' + NC.bell("top") + installBtn() + '</span><button type="button" class="menu-btn" aria-label=""' + (S.menu ? "Close menu" : "Open menu") + '" aria-expanded="' + S.menu + '" aria-controls="mobile-drawer radial-navigation" data-act="menu">' + icon(S.menu ? "x" : "menu", "") + "</button></nav></header>" +
+      '<span class="nav-tools">' + NC.bell("top") + installBtn() + '<a class="jp-tool" href="' + esc(waUrl(DEFAULT_WA)) + '" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">' + icon("whatsapp") + '</a><a class="jp-tool" href="#/account" aria-label="Guest login">' + icon("users") + '</a></span><button type="button" class="menu-btn" aria-label="' + (S.menu ? "Close menu" : "Open menu") + '" aria-expanded="' + S.menu + '" aria-controls="mobile-drawer radial-navigation" data-act="menu">' + icon(S.menu ? "x" : "menu", "") + "</button></nav></header>" +
       '<div id="mobile-drawer" class="drawer' + (S.menu ? " open" : "") + '"><div class="drawer-inner"><ul>' + NAV_LINKS.concat(MORE_LINKS).map(function (l) { return '<li><a href="#' + l[0] + '"' + (isActive(l[0]) ? ' aria-current="page"' : "") + ">" + l[1] + "</a></li>"; }).join("") + "</ul>" +
       '<div class="flex" style="flex-direction:column;gap:20px;margin-top:32px"><div class="flex items-center justify-between"><span class="eyebrow">Currency</span>' + currencySwitch() + "</div>" + btn("Book Now", { size: "lg", block: true, act: "book" }) + tutBtn("guest", "Tutorial") + "</div></div></div>" +
       renderRadialMenu();
@@ -2543,20 +2594,11 @@
       ["Discover", [["/about", "About us"], ["/amenities", "Amenities & Dining"], ["/location", "Location"], ["/faq", "FAQ"]]],
       ["Information", [["/contact", "Contact"], ["/privacy", "Privacy policy"], ["/terms", "Terms & conditions"]]]
     ];
-    var items = [["/", "Home", "home"], ["/accommodations", "Stay", "bed"], ["nc", "Alerts", "bell"], ["/contact", "Enquire", "message-square"]];
     footRoot.innerHTML = '<div class="page-pad"><footer class="footer on-dark"><div class="footer-top"><div>' + logo("light") +
       '<p class="about">Serviced residences on the Kenyan coast, where the Indian Ocean meets effortless luxury.</p><ul class="info-list" style="margin-top:24px"><li>' + icon("map-pin") + esc(SITE.address) + '</li><li style="align-items:center">' + icon("phone") + '<a href="' + SITE.phoneHref + '">' + SITE.phone + '</a></li><li style="align-items:center">' + icon("mail") + '<a href="mailto:' + SITE.email + '" class="break">' + SITE.email + '</a></li></ul>' +
       '<a class="wa" href="' + waUrl() + '" target="_blank" rel="noopener noreferrer">Chat on WhatsApp →</a></div>' +
       '<div class="footer-cols">' + cols.map(function (c) { return '<nav aria-label="' + c[0] + '"><h2>' + c[0] + "</h2><ul>" + c[1].map(function (l) { return '<li><a href="#' + l[0] + '">' + l[1] + "</a></li>"; }).join("") + "</ul></nav>"; }).join("") + "</div></div>" +
-      '<div class="footer-bottom"><div><p>Rates are per room per night and are confirmed by the reservations team at booking.</p><p>&copy; ' + new Date().getFullYear() + " Jumeirah Palms &amp; Resort, Nyali, Mombasa. " + SITE.domain + "</p></div></div></footer></div>" +
-      '<nav aria-label="Quick navigation" class="bottom-nav"><ul>' + items.map(function (i) {
-        if (i[0] === "nc") return "<li>" + NC.bell("nav") + "</li>";
-        var on = i[0] === "/" ? route.path === "/" : isActive(i[0]);
-        return '<li><a href="#' + i[0] + '"' + (on ? ' aria-current="page"' : "") + ">" + icon(i[2]) + '<span>' + i[1] + '</span></a></li>';
-      }).join("") +
-      '<li class="jp-wa-nav-item"><a class="jp-wa-nav" href="' + esc(waUrl(DEFAULT_WA)) + '" target="_blank" rel="noopener noreferrer" aria-label="Chat with Jumeirah Palms on WhatsApp">' + icon("whatsapp") + '<span>WhatsApp</span></a></li>' +
-      '<li class="jp-login-nav-item"><a class="jp-login-guest" href="#/account"' + (route.path === "/account" ? ' aria-current="page"' : "") + ' aria-label="Guest login">' + icon("users") + '<span>Guest login</span></a></li>' +
-      "</ul></nav>";
+      '<div class="footer-bottom"><div><p>Rates are per room per night and are confirmed by the reservations team at booking.</p><p>&copy; ' + new Date().getFullYear() + " Jumeirah Palms &amp; Resort, Nyali, Mombasa. " + SITE.domain + "</p></div></div></footer></div>";
   }
   function waFabHref() {
     var d = S.draft, a = findAcc(d.accommodationId);
@@ -2976,13 +3018,7 @@
       case "radial-link": e.preventDefault(); var radialHref = t.getAttribute("href"); S.menu = false; renderNav(); document.body.style.overflow = ""; if (radialHref && location.hash !== radialHref) location.hash = radialHref; break;
       case "skip": e.preventDefault(); var mn = $("#main"); if (mn) { mn.setAttribute("tabindex", "-1"); mn.focus(); } break;
       case "scroll-search": e.preventDefault(); var se = $("#search"); if (se) se.scrollIntoView({ behavior: "smooth" }); break;
-      case "date-open":
-        var dateInput = document.getElementById(t.getAttribute("data-target"));
-        if (dateInput) {
-          try { if (typeof dateInput.showPicker === "function") dateInput.showPicker(); else { dateInput.focus(); dateInput.click(); } }
-          catch (dateErr) { dateInput.focus(); dateInput.click(); }
-        }
-        break;
+      case "date-open": e.preventDefault(); openCal(t.getAttribute("data-target")); break;
       case "cur": S.currency = t.getAttribute("data-v"); writeLocal("currency", S.currency); render(); renderModal(true); break;
       case "book": e.preventDefault(); S.menu = false; document.body.style.overflow = ""; if (S.modal) { S.modal = null; renderModal(true); } go("book", t.getAttribute("data-acc")); break;
       case "book-est": e.preventDefault(); go("book", t.getAttribute("data-acc"), { checkIn: S.est.checkIn, checkOut: S.est.checkOut, adults: S.est.adults, children: S.est.children }); break;
