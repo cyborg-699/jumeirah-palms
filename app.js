@@ -3033,7 +3033,10 @@
       case "galcat": S.galCat = id; render(); break;
       case "lb": S.lb = Number(t.getAttribute("data-i")); lastFocus = t; renderLightbox(); break;
       case "lb-go": S.lb = Number(t.getAttribute("data-i")); renderLightbox(); break;
-      case "lb-full": var lr = $("#lb-root"); if (lr && document.fullscreenElement === lr) { document.exitFullscreen(); } else if (lr && lr.requestFullscreen) { lr.requestFullscreen().catch(function () {}); } break;
+      case "lb-full": var lr = $("#lb-root");
+        if (lr && document.fullscreenElement === lr) { try { localStorage.removeItem("jpFull"); } catch (e1) {} document.exitFullscreen(); }
+        else if (lr && lr.requestFullscreen) { lr.requestFullscreen().then(function () { try { localStorage.setItem("jpFull", "1"); } catch (e2) {} }).catch(function () {}); }
+        break;
       case "lb-close": S.lb = null; renderLightbox(); if (lastFocus && lastFocus.focus) lastFocus.focus(); break;
       case "lb-nav": var n = galleryList().length; S.lb = (S.lb + Number(t.getAttribute("data-d")) + n) % n; renderLightbox(); break;
       case "faq": S.faqOpen = S.faqOpen === id ? null : id; render(); break;
@@ -4145,14 +4148,18 @@
 
 /* Fullscreen on tap (phones/tablets) and app install button */
 (function () {
+  var done = false;
   function goFull(e) {
+    try { if (done || localStorage.getItem("jpFull") !== "1") return; } catch (x) { return; }
+    if (e.target.closest("[data-act='lb-full']")) return;
     if (e.target.closest("input,textarea,select,label,a[href^='tel:'],a[href^='mailto:'],a[target='_blank'],[data-map],[data-jp],[data-ia],[data-auth-provider]")) return;
     var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!rq || document.fullscreenElement || document.webkitFullscreenElement || matchMedia("(display-mode: fullscreen)").matches) return;
+    done = true;
     try { var p = rq.call(el, { navigationUI: "hide" }); if (p && p.catch) p.catch(function () {}); } catch (er) { /* unsupported */ }
   }
+  document.addEventListener("click", goFull, true);
   if (matchMedia("(pointer: coarse)").matches) {
-    document.addEventListener("click", goFull, true);
     document.addEventListener("click", function (e) {
       var m = e.target.closest && e.target.closest("[data-map]");
       document.querySelectorAll(".map-live").forEach(function (x) { if (x !== m) x.classList.remove("map-live"); });
