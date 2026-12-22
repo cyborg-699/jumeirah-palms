@@ -2758,6 +2758,7 @@
   document.addEventListener("click", function () { lastTap = Date.now(); }, true);
   function render(opts) {
     opts = opts || {};
+    if (!app) return;
     clearTimeout(renderWait);
     if (!opts.top && Date.now() - lastTap > 1500 && (touching || Date.now() - lastScroll < 200)) { renderWait = setTimeout(render, 250); return; }
     var y = window.scrollY;
