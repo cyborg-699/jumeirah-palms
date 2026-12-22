@@ -4108,3 +4108,10 @@ body:not(.staff-mode){padding-bottom:env(safe-area-inset-bottom)!important}
 @media(max-width:359px){.header .logo .word{display:none}}
 @media(max-width:1023px){#toasts,#book-pill,#rcpt-fab,.jd-fab{bottom:calc(16px + env(safe-area-inset-bottom))!important}#rcpt-fab{bottom:calc(72px + env(safe-area-inset-bottom))!important}}
 .lb2 .lb2-thumb:hover{transform:none!important}
+
+/* polish: readable price panel, no stray alt text while photos load */
+.estimate-side.on-dark{background:linear-gradient(160deg,#17394B,#0e2430)!important;color:#fff;border:1px solid #e9b44c66;border-radius:22px;padding:24px}
+.estimate-side.on-dark h2{color:#fff}
+img{color:transparent}
+::selection{background:#e9b44c;color:#04232b}
+.estimate-side.on-dark{padding:24px!important;border-radius:22px!important}
