@@ -4115,3 +4115,8 @@ body:not(.staff-mode){padding-bottom:env(safe-area-inset-bottom)!important}
 img{color:transparent}
 ::selection{background:#e9b44c;color:#04232b}
 .estimate-side.on-dark{padding:24px!important;border-radius:22px!important}
+
+/* Photos are never cropped or enlarged; banners (.hero, .page-header) still fill */
+#main :not(.hero):not(.page-header) > img:not([alt=""]):not([aria-hidden]), .carousel img, .jp-gal-item img, .modal img, .lb2 .lb2-bg{
+  object-fit:scale-down!important;object-position:center!important;transform:none!important}
+.jp-gal-item img, .carousel img{background:#0b2a33}

@@ -1077,7 +1077,7 @@
     return String(u).replace(/([?&]w=)1400/, "$13840").replace(/im_w=1200/, "im_w=2560").replace("/max1024x768/", "/max1920x1080/");
   }
   function thumb(u) {
-    return String(u).replace(/([?&]w=)1400/, "$1600").replace(/im_w=1200/, "im_w=720").replace("/max1024x768/", "/max500/");
+    return String(u).replace(/([?&]w=)1400/, "$11400");
   }
   function warmGallery() {
     if (navigator.connection && navigator.connection.saveData) return;
